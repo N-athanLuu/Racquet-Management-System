@@ -16,7 +16,7 @@ services:
     environment:
       DATABASE_URL: postgresql://tennis:tennis@db:5432/tennis
       SECRET_KEY: ${SECRET_KEY}
-      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
