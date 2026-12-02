@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      - TUNNEL_TOKEN=${AUTH_TOKEN}
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
 
 
 volumes:
