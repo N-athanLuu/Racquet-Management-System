@@ -1,11 +1,12 @@
 CREATE TABLE players (
     student_id VARCHAR(9) PRIMARY KEY,
     name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
     class_year INT,
-    total_games INT DEFAULT 0,
-    elo INT DEFAULT 200,
+    total_games INT NOT NULL DEFAULT 0,
+    elo INT NOT NULL DEFAULT 200 CHECK (elo >=200),
     password TEXT NOT NULL,
-    is_manager BOOLEAN DEFAULT FALSE,
+    is_manager BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -48,7 +49,11 @@ CREATE TABLE elo_history (
     history_id SERIAL PRIMARY KEY,
     student_id VARCHAR(9) NOT NULL REFERENCES players(student_id) ON DELETE CASCADE,
     match_id INT REFERENCES matches(match_id) ON DELETE SET NULL,
-    new_elo INT NOT NULL
+    new_elo INT NOT NULL,
+    old_elo INT NOT NULL,
+    elo_change INT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(), 
+    UNIQUE (match_id, student_id)
 );
 
 CREATE VIEW leaderboard AS
