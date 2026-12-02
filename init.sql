@@ -1,7 +1,6 @@
 CREATE TABLE players (
     student_id VARCHAR(9) PRIMARY KEY,
     name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL,
     class_year INT,
     total_games INT NOT NULL DEFAULT 0,
     elo INT NOT NULL DEFAULT 200 CHECK (elo >=200),
