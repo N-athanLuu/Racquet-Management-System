@@ -65,11 +65,7 @@
             <h2 id="club-heading" x-text="tabs[clubTab].title"></h2>
             <p class="club-description" x-text="tabs[clubTab].description"></p>
 
-            <div class="sport-schedules overview-cards" x-show="clubTab === 'overview'">
-              <section class="schedule-empty"><h3>Club standings</h3><p>See how players rank across your community.</p><button type="button" class="overview-link" @click="clubTab = 'leaderboard'">View leaderboard ↗</button></section>
-              <section class="schedule-empty"><h3>Upcoming matches</h3><p>Find schedules for badminton, tennis, and pickleball.</p><button type="button" class="overview-link" @click="clubTab = 'schedules'">View schedules ↗</button></section>
-              <section class="schedule-empty"><h3>Three sports. One community.</h3><p>Badminton · Tennis · Pickleball</p><p>Match results and upcoming games will appear once club data is connected.</p></section>
-            </div>
+            <div x-show="clubTab === 'overview'" x-html="overviewMarkup"></div>
 
             <div class="standings-scroll" x-show="clubTab === 'leaderboard'">
               <table class="standings">

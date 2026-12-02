@@ -5,6 +5,8 @@ document.addEventListener('alpine:init', () => {
     user: null,
     busy: false,
     clubTab: 'overview',
+    selectedSport: 'Tennis',
+    tennisCourts: Array.from({ length: 10 }, (_, index) => index + 1),
     sports: ['Badminton', 'Tennis', 'Pickleball'],
     tabs: {
       overview: { label: 'AT A GLANCE', title: 'Overview', description: 'Your community, your matches, and your next game—all in one place.' },
@@ -20,6 +22,37 @@ document.addEventListener('alpine:init', () => {
 
     get signup() { return this.page === '#signup' },
     get accountPage() { return !this.user && (this.signup || this.page === '#login') },
+
+    overviewMarkup: `
+      <div class="club-overview">
+        <label class="sport-picker">
+          Sports
+          <select x-model="selectedSport">
+            <option>Tennis</option>
+            <option>Pickleball</option>
+            <option>Badminton</option>
+          </select>
+        </label>
+        <div class="tennis-courts" x-show="selectedSport === 'Tennis'">
+          <template x-for="number in tennisCourts" :key="number">
+            <section class="tennis-court-card" :aria-labelledby="'court-title-' + number">
+              <div class="tennis-court-visual">
+                <h3 :id="'court-title-' + number" x-text="'Court ' + number"></h3>
+                <div class="tennis-court-drawing" aria-hidden="true">
+                  <div class="tennis-court-singles"></div>
+                  <div class="tennis-court-service"></div>
+                  <div class="tennis-court-net"></div>
+                </div>
+              </div>
+              <dl class="tennis-court-status">
+                <dt>Status</dt>
+                <dd></dd>
+              </dl>
+            </section>
+          </template>
+        </div>
+      </div>
+    `,
 
     navigate() {
       this.page = window.location.hash || '#home'
