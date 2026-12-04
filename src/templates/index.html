@@ -75,15 +75,7 @@
               </table>
             </div>
 
-            <div class="sport-schedules" x-show="clubTab === 'schedules'">
-              <template x-for="sport in sports" :key="sport">
-                <section class="schedule-empty" :aria-labelledby="'schedule-' + sport.toLowerCase()">
-                  <span aria-hidden="true">▦</span>
-                  <h3 :id="'schedule-' + sport.toLowerCase()" x-text="sport"></h3>
-                  <p x-text="'No ' + sport.toLowerCase() + ' matches are scheduled yet. Upcoming matches will appear here.'"></p>
-                </section>
-              </template>
-            </div>
+            <div x-show="clubTab === 'schedules'" x-html="scheduleMarkup"></div>
           </section>
         </section>
       </template>
