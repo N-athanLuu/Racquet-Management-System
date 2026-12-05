@@ -1,24 +1,25 @@
+import os
+from getpass import getpass
+
 import psycopg
+from werkzeug.security import generate_password_hash
 
-inf = "host=localhost port=5432 dbname=tennis user=tennis password=tennis"
+DATABASE_URL = os.environ.get('DATABASE_URL', 'postgresql://tennis:tennis@localhost:5432/tennis')
 
-if __name__ == "__main__":
+if __name__ == '__main__':
+    student_id = input('Enter student_id: ').strip()
+    manager_name = input('Enter manager name: ').strip()
+    class_year = input('Enter class year (blank for none): ').strip() or None
+    password = getpass('Enter password: ')
 
-    student_id = input("Enter student_id: ")
-    manager_name = input("Enter manager name: ")
-    class_year = input("Enter class year: ")
-    password = input("Enter password: ")
-
-    with psycopg.connect(inf) as conn:
-        with conn.cursor() as curr:
-            curr.execute("""
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute(
+            '''
             INSERT INTO players (student_id, name, class_year, password, is_manager)
-            VALUES (%s, %s, %s, %s, %s)
-            """, (student_id, manager_name, class_year, password, True))
+            VALUES (%s, %s, %s, %s, TRUE)
+            ON CONFLICT (student_id) DO UPDATE SET is_manager = TRUE
+            ''',
+            (student_id, manager_name, class_year, generate_password_hash(password)),
+        )
 
-    print("\nCreated an account for " + manager_name)
-
-
-    
-        
-
+    print(f'\n{manager_name} ({student_id}) is now a manager.')

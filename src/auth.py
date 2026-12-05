@@ -1,26 +1,60 @@
 import secrets
+import time
+from collections import defaultdict
+from functools import wraps
 
-import psycopg
-from flask import Blueprint, current_app, jsonify, request, session
+from flask import Blueprint, jsonify, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from api.validation import json_body, to_int
 from db import get_conn
 
 bp = Blueprint('auth', __name__, url_prefix='/api')
 
+MAX_FAILED_LOGINS = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+DUMMY_HASH = generate_password_hash(secrets.token_hex(16))
 
-def ensure_accounts(conn):
-    conn.execute('''CREATE TABLE IF NOT EXISTS accounts (
-        id BIGSERIAL PRIMARY KEY,
-        name TEXT NOT NULL,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL
-    )''')
+failed_logins = defaultdict(list)
+
+
+def too_many_failures(ip):
+    cutoff = time.monotonic() - LOGIN_WINDOW_SECONDS
+    failed_logins[ip] = [t for t in failed_logins[ip] if t > cutoff]
+    return len(failed_logins[ip]) >= MAX_FAILED_LOGINS
+
+
+def is_manager(conn, student_id):
+    return conn.execute(
+        'SELECT 1 FROM players WHERE student_id = %s AND is_manager', (student_id,)
+    ).fetchone() is not None
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not session.get('student_id'):
+            return jsonify(error='Please log in.'), 401
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def manager_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        student_id = session.get('student_id')
+        if not student_id:
+            return jsonify(error='Please log in.'), 401
+        with get_conn() as conn:
+            if not is_manager(conn, student_id):
+                return jsonify(error='Only managers can do this.'), 403
+        return view(*args, **kwargs)
+    return wrapper
 
 
 @bp.before_app_request
 def check_origin():
-    if request.path.startswith('/api/') and request.method == 'POST':
+    if request.path.startswith('/api/') and request.method in ('POST', 'PATCH'):
         origin = request.headers.get('Origin')
         if origin and origin != request.host_url.rstrip('/'):
             return jsonify(error='Request origin is not allowed.'), 403
@@ -28,56 +62,71 @@ def check_origin():
             return jsonify(error='JSON is required.'), 415
 
 
-@bp.app_errorhandler(psycopg.Error)
-def database_error(error):
-    current_app.logger.error('Database operation failed: %s', type(error).__name__)
-    return jsonify(error='Account services are unavailable. Please try again later.'), 503
-
-
 @bp.get('/session')
+@login_required
 def current_session():
-    if not session.get('user_id'):
-        return jsonify(error='Please log in.'), 401
     with get_conn() as conn:
-        user = conn.execute('SELECT id, name, email FROM accounts WHERE id = %s', (session['user_id'],)).fetchone()
-    if not user:
+        player = conn.execute(
+            'SELECT student_id, name, class_year, is_manager FROM players WHERE student_id = %s',
+            (session['student_id'],),
+        ).fetchone()
+    if not player:
         session.clear()
         return jsonify(error='Please log in.'), 401
-    return jsonify(user=dict(zip(('id', 'name', 'email'), user)))
+    return jsonify(user=player)
 
 
 @bp.post('/signup')
 def signup():
-    data = request.get_json()
-    name, email, password = (data.get(key) for key in ('name', 'email', 'password'))
-    if not all(isinstance(value, str) for value in (name, email, password)):
-        return jsonify(error='Name, email and password are required.'), 400
-    name, email = name.strip(), email.strip().lower()
-    if not name or len(name) > 100 or '@' not in email or len(email) > 254 or not 8 <= len(password) <= 128:
-        return jsonify(error='Enter a name, valid email and a password of 8–128 characters.'), 400
+    data = json_body()
+    student_id, name, password = (data.get(key) for key in ('student_id', 'name', 'password'))
+    if not all(isinstance(value, str) for value in (student_id, name, password)):
+        return jsonify(error='Student ID, name and password are required.'), 400
+    student_id, name = student_id.strip(), name.strip()
+    if len(student_id) != 9 or not student_id.isdigit():
+        return jsonify(error='Student ID must be 9 digits.'), 400
+    if not name or len(name) > 100:
+        return jsonify(error='Name is required (up to 100 characters).'), 400
+    if not 8 <= len(password) <= 128:
+        return jsonify(error='Password must be 8-128 characters.'), 400
+    class_year = None
+    if data.get('class_year') not in (None, ''):
+        class_year = to_int(data['class_year'])
+        if class_year is None:
+            return jsonify(error='Class year must be a number.'), 400
     with get_conn() as conn:
-        ensure_accounts(conn)
-        user = conn.execute('INSERT INTO accounts (name, email, password_hash) VALUES (%s, %s, %s) ON CONFLICT (email) DO NOTHING RETURNING id', (name, email, generate_password_hash(password))).fetchone()
-    if not user:
-        return jsonify(error='An account already uses this email. Please log in.'), 409
+        created = conn.execute(
+            'INSERT INTO players (student_id, name, class_year, password) VALUES (%s, %s, %s, %s) '
+            'ON CONFLICT (student_id) DO NOTHING RETURNING student_id',
+            (student_id, name, class_year, generate_password_hash(password)),
+        ).fetchone()
+    if not created:
+        return jsonify(error='This student ID already has an account. Please log in.'), 409
     return jsonify(message='Account created. Please log in.'), 201
 
 
 @bp.post('/login')
 def login():
-    data = request.get_json()
-    email, password = data.get('email'), data.get('password')
-    if not isinstance(email, str) or not isinstance(password, str) or len(password) > 128:
-        return jsonify(error='Enter your email and password.'), 400
+    ip = request.remote_addr or 'unknown'
+    if too_many_failures(ip):
+        return jsonify(error='Too many failed logins. Try again in 15 minutes.'), 429
+    data = json_body()
+    student_id, password = data.get('student_id'), data.get('password')
+    if not isinstance(student_id, str) or not isinstance(password, str) or len(password) > 128:
+        return jsonify(error='Enter your student ID and password.'), 400
     with get_conn() as conn:
-        ensure_accounts(conn)
-        user = conn.execute('SELECT id, name, email, password_hash FROM accounts WHERE email = %s', (email.strip().lower(),)).fetchone()
-    if not check_password_hash(user[3] if user else generate_password_hash(secrets.token_hex(16)), password):
-        return jsonify(error='Incorrect email or password.'), 401
+        player = conn.execute(
+            'SELECT student_id, name, class_year, is_manager, password FROM players WHERE student_id = %s',
+            (student_id.strip(),),
+        ).fetchone()
+    if not check_password_hash(player['password'] if player else DUMMY_HASH, password):
+        failed_logins[ip].append(time.monotonic())
+        return jsonify(error='Incorrect student ID or password.'), 401
     session.clear()
-    session['user_id'] = user[0]
+    session['student_id'] = player['student_id']
     session.permanent = True
-    return jsonify(user=dict(zip(('id', 'name', 'email'), user[:3])))
+    del player['password']
+    return jsonify(user=player)
 
 
 @bp.post('/logout')
