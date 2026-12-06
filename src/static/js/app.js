@@ -186,7 +186,7 @@ document.addEventListener('alpine:init', () => {
     slotsOn(weekday, sport = null) { return this.schedule.filter((s) => s.weekday === weekday && (!sport || s.sport === sport)) },
     queueOf(sessionId) { return this.queues[sessionId] || [] },
     myEntry(sessionId) { return this.queueOf(sessionId).find((q) => q.student_id === this.user?.student_id) },
-    addedOn(weekday) { return this.sessions.filter((s) => s.schedule_id === null && new Date(s.session_date + 'T00:00').getDay() === weekday) },
+    addedOn(weekday, sport = null) { return this.sessions.filter((s) => s.schedule_id === null && (!sport || s.sport === sport) && new Date(s.session_date + 'T00:00').getDay() === weekday) },
     get top5() { return this.leaderboard.slice(0, 5) },
     get sessionDates() { return [...new Set(this.sessions.map((s) => s.session_date))] },
     sessionsOn(date) { return this.sessions.filter((s) => s.session_date === date) },

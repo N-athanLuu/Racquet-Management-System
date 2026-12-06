@@ -114,7 +114,10 @@
                     <template x-for="slot in slotsOn(i, sport)" :key="slot.schedule_id">
                       <span><span x-text="slot.label + ' ' + timeRange(slot)"></span><br /><span class="muted" x-text="slot.location"></span></span>
                     </template>
-                    <span class="muted" x-show="slotsOn(i, sport).length === 0">—</span>
+                    <template x-for="s in addedOn(i, sport)" :key="s.session_id">
+                      <span><span x-text="s.title + ' ' + timeRange(s)"></span><br /><span class="muted" x-text="formatDate(s.session_date)"></span></span>
+                    </template>
+                    <span class="muted" x-show="slotsOn(i, sport).length + addedOn(i, sport).length === 0">—</span>
                   </div>
                 </template>
               </div>
