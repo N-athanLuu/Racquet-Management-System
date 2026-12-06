@@ -22,6 +22,7 @@ CREATE TABLE schedule (
     end_time TIME NOT NULL
 );
 
+-- elo_bracket: 0 = open to everyone, 1 = bronze, 2 = silver, 3 = gold, 4 = platinum, 5 = diamond
 CREATE TABLE game_sessions (
     session_id SERIAL PRIMARY KEY,
     title TEXT NOT NULL,
@@ -30,7 +31,7 @@ CREATE TABLE game_sessions (
     session_date DATE NOT NULL DEFAULT CURRENT_DATE,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
-    elo_bracket INT,
+    elo_bracket INT NOT NULL DEFAULT 0 CHECK (elo_bracket BETWEEN 0 AND 5),
     is_active BOOLEAN DEFAULT FALSE,
     UNIQUE (schedule_id, session_date)
 );
@@ -78,8 +79,9 @@ CREATE TABLE elo_history (
     UNIQUE (match_id, student_id)
 );
 
+-- position 1, 2, 3, ... by elo. players with the same elo are ordered by name
 CREATE VIEW leaderboard AS
-SELECT RANK() OVER (ORDER BY elo DESC) AS rank, student_id, name, elo
+SELECT ROW_NUMBER() OVER (ORDER BY elo DESC, name) AS rank, student_id, name, elo
 FROM players;
 
 CREATE INDEX queue_student_idx ON queue (student_id);
@@ -107,26 +109,26 @@ INSERT INTO courts (court_name, sport) VALUES
 
 -- ----- schedule: the weekly hours, 0 = sunday, ..., 6 = saturday
 -- tennis is not in the SRAC, so it can overlap the gym sports
--- pickleball open rec: same times as tennis open play, in the Basketball Section
+-- pickleball open gym: same times as tennis open gym, in the Basketball Section
 INSERT INTO schedule (sport, weekday, label, location, start_time, end_time) VALUES
-    ('Badminton', 0, 'Open Rec', 'SRAC MAC Gym', '10:00', '16:00'),
-    ('Tennis', 0, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Tennis', 0, 'Open Play', 'Tennis courts (not in the SRAC)', '17:00', '19:00'),
-    ('Tennis', 1, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Badminton', 2, 'Open Rec', 'SRAC MAC Gym', '06:00', '15:30'),
+    ('Badminton', 0, 'Open Gym', 'SRAC MAC Gym', '10:00', '16:00'),
+    ('Tennis', 0, 'Open Gym', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
+    ('Tennis', 0, 'Open Gym', 'Tennis courts (not in the SRAC)', '17:00', '19:00'),
+    ('Tennis', 1, 'Open Gym', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
+    ('Badminton', 2, 'Open Gym', 'SRAC MAC Gym', '06:00', '15:30'),
     ('Badminton', 2, 'Club Sports', 'SRAC MAC Gym', '16:00', '18:00'),
     ('Tennis', 2, 'Club Sports', 'Tennis courts (not in the SRAC)', '18:00', '20:00'),
     ('Pickleball', 2, 'IMs', 'SRAC MAC Gym', '18:30', '23:00'),
-    ('Tennis', 3, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Badminton', 4, 'Open Rec', 'SRAC MAC Gym', '06:00', '15:30'),
+    ('Tennis', 3, 'Open Gym', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
+    ('Badminton', 4, 'Open Gym', 'SRAC MAC Gym', '06:00', '15:30'),
     ('Badminton', 4, 'Club Sports', 'SRAC MAC Gym', '16:00', '18:00'),
     ('Tennis', 4, 'Club Sports', 'Tennis courts (not in the SRAC)', '18:00', '20:00'),
-    ('Tennis', 5, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Tennis', 6, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Badminton', 6, 'Open Rec', 'SRAC MAC Gym', '14:15', '20:00'),
-    ('Pickleball', 0, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
-    ('Pickleball', 0, 'Open Rec', 'Basketball Section', '17:00', '19:00'),
-    ('Pickleball', 1, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
-    ('Pickleball', 3, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
-    ('Pickleball', 5, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
-    ('Pickleball', 6, 'Open Rec', 'Basketball Section', '11:00', '16:00');
+    ('Tennis', 5, 'Open Gym', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
+    ('Tennis', 6, 'Open Gym', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
+    ('Badminton', 6, 'Open Gym', 'SRAC MAC Gym', '14:15', '20:00'),
+    ('Pickleball', 0, 'Open Gym', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 0, 'Open Gym', 'Basketball Section', '17:00', '19:00'),
+    ('Pickleball', 1, 'Open Gym', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 3, 'Open Gym', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 5, 'Open Gym', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 6, 'Open Gym', 'Basketball Section', '11:00', '16:00');

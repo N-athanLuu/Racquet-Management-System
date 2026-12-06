@@ -90,8 +90,8 @@ def join_queue(session_id):
             return jsonify(error='This player is in a match right now.'), 409
         player = conn.execute('SELECT elo FROM players WHERE student_id = %s', (student_id,)).fetchone()
         bracket = game['elo_bracket']
-        if player and bracket is not None and bracket_for(player['elo']) != bracket:
-            return jsonify(error=f'This session is for {rank_name(bracket)} players only.'), 403
+        if player and bracket != 0 and bracket_for(player['elo']) + 1 != bracket:
+            return jsonify(error=f'This session is for {rank_name(bracket - 1)} players only.'), 403
         fields, error = read_choices(conn, data, game, student_id)
         if error:
             return jsonify(error=error), 400

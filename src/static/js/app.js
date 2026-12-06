@@ -44,7 +44,7 @@ document.addEventListener('alpine:init', () => {
 
     join: {},
     matchForm: {},
-    newSession: { title: '', sport: 'Tennis', session_date: '', start_time: '18:00', end_time: '20:00', elo_bracket: '' },
+    newSession: { title: '', sport: 'Tennis', session_date: '', start_time: '18:00', end_time: '20:00', elo_bracket: 0 },
     settings: { name: '', student_id: '', class_year: '' },
 
     async init() {

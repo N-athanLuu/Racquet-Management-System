@@ -290,8 +290,8 @@
                   <input x-model="newSession.start_time" type="time" required />
                   <input x-model="newSession.end_time" type="time" required />
                   <select x-model="newSession.elo_bracket">
-                    <option value="">All ranks</option>
-                    <template x-for="(name, i) in rankNames" :key="i"><option :value="i" x-text="name"></option></template>
+                    <option value="0">All ranks</option>
+                    <template x-for="(name, i) in rankNames" :key="i"><option :value="i + 1" x-text="name"></option></template>
                   </select>
                   <button class="small-button" type="submit" :disabled="busy">Create</button>
                 </form>
@@ -307,7 +307,7 @@
                       <div class="session-head">
                         <div>
                           <strong x-text="s.title"></strong>
-                          <span x-text="s.sport + ' · ' + timeRange(s) + (s.elo_bracket !== null ? ' · ' + rankNames[s.elo_bracket] + ' only' : '')"></span>
+                          <span x-text="s.sport + ' · ' + timeRange(s) + (s.elo_bracket > 0 ? ' · ' + rankNames[s.elo_bracket - 1] + ' only' : '')"></span>
                         </div>
                         <span class="badge" :class="{ live: s.is_active }" x-text="s.is_active ? 'Active' : 'Not started'"></span>
                       </div>

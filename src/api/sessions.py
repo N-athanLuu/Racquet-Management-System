@@ -58,13 +58,10 @@ def read_fields(data, partial):
             except (TypeError, ValueError):
                 return None, 'Start and end times must look like 18:30.'
     if 'elo_bracket' in data:
-        if data['elo_bracket'] in (None, ''):
-            fields['elo_bracket'] = None
-        else:
-            bracket = to_int(data['elo_bracket'])
-            if bracket is None or not 0 <= bracket <= MAX_BRACKET:
-                return None, f'Bracket must be empty (open to all) or 0 to {MAX_BRACKET}.'
-            fields['elo_bracket'] = bracket
+        bracket = to_int(data['elo_bracket'])
+        if bracket is None or not 0 <= bracket <= MAX_BRACKET + 1:
+            return None, 'Bracket must be 0 (open to everyone) to 5 (Diamond).'
+        fields['elo_bracket'] = bracket
     if 'is_active' in data:
         if not isinstance(data['is_active'], bool):
             return None, 'is_active must be true or false.'
@@ -120,7 +117,7 @@ def create_session():
         return jsonify(error=error), 400
     if fields['end_time'] <= fields['start_time']:
         return jsonify(error='End time must be after start time.'), 400
-    fields = {'session_date': date.today(), 'elo_bracket': None, 'is_active': False, 'sport': 'Tennis', **fields}
+    fields = {'session_date': date.today(), 'elo_bracket': 0, 'is_active': False, 'sport': 'Tennis', **fields}
     with get_conn() as conn:
         conn.execute(
             '''
