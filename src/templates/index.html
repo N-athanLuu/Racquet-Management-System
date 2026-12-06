@@ -155,7 +155,7 @@
 
             <div class="standings-scroll" x-show="clubTab === 'leaderboard'">
               <table class="standings">
-                <thead><tr><th>#</th><th>Player</th><th>Year</th><th>Rank</th><th>Elo</th><th>W / L</th></tr></thead>
+                <thead><tr><th>#</th><th>Player</th><th><button class="sort-button" @click="sortLeaderboard('class_year')" x-text="'Year' + sortArrow('class_year')"></button></th><th><button class="sort-button" @click="sortLeaderboard('rank')" x-text="'Rank' + sortArrow('rank')"></button></th><th><button class="sort-button" @click="sortLeaderboard('elo')" x-text="'Elo' + sortArrow('elo')"></button></th><th>W / L</th></tr></thead>
                 <tbody>
                   <template x-for="p in leaderResults" :key="p.student_id">
                     <tr class="clickable" tabindex="0" :class="{ me: p.student_id === user?.student_id }" @click="openPlayer(p.student_id)" @keydown.enter="openPlayer(p.student_id)">

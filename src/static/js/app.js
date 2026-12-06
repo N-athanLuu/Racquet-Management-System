@@ -27,6 +27,8 @@ document.addEventListener('alpine:init', () => {
     leaderboard: [],
     leaderSearch: '',
     leaderResults: [],
+    leaderSort: 'elo',
+    leaderOrder: 'desc',
     sessions: [],
     queues: {},
     schedule: [],
@@ -134,13 +136,20 @@ document.addEventListener('alpine:init', () => {
     },
 
     async searchLeaderboard() {
-      const query = new URLSearchParams({ search: this.leaderSearch })
+      const query = new URLSearchParams({ search: this.leaderSearch, sort: this.leaderSort, order: this.leaderOrder })
       try {
         this.leaderResults = (await this.api('GET', '/api/leaderboard?' + query)).players
       } catch (error) {
         this.message = error.message
       }
     },
+
+    sortLeaderboard(column) {
+      this.leaderOrder = this.leaderSort === column && this.leaderOrder === 'desc' ? 'asc' : 'desc'
+      this.leaderSort = column
+      this.searchLeaderboard()
+    },
+    sortArrow(column) { return this.leaderSort !== column ? '' : this.leaderOrder === 'asc' ? ' ▲' : ' ▼' },
 
     async loadPlayers() {
       const query = new URLSearchParams({ search: this.playerSearch, sort: this.playerSort })

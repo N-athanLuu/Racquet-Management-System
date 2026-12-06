@@ -113,7 +113,7 @@ The SQL scripts only run when the database volume is empty. After changing them,
 | PATCH | `/api/players/me/password` | logged in |
 | PATCH | `/api/players/<id>` (name, student ID, class year; elo for managers) | that player, or a manager |
 | DELETE | `/api/players/<id>` (blocked if the player has match history) | manager |
-| GET | `/api/leaderboard` (`?search=` by name; `al` means contains, `al%` means starts with) | anyone |
+| GET | `/api/leaderboard` (`?search=` by name; `al` means contains, `al%` means starts with; `?sort=elo, rank, class_year` and `?order=asc, desc`) | anyone |
 | GET | `/api/sessions`, `/api/sessions/<id>` | anyone |
 | POST, PATCH, DELETE | `/api/sessions`, `/api/sessions/<id>` | manager |
 | GET | `/api/sessions/<id>/queue` | anyone |
