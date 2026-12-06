@@ -173,7 +173,8 @@ document.addEventListener('alpine:init', () => {
     },
 
     sortLeaderboard(column) {
-      this.leaderOrder = this.leaderSort === column && this.leaderOrder === 'desc' ? 'asc' : 'desc'
+      const same = (column === 'class_year') === (this.leaderSort === 'class_year')
+      this.leaderOrder = same && this.leaderOrder === 'desc' ? 'asc' : 'desc'
       this.leaderSort = column
       this.searchLeaderboard()
     },
