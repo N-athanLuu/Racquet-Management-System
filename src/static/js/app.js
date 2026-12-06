@@ -4,119 +4,238 @@ document.addEventListener('alpine:init', () => {
     message: '',
     user: null,
     busy: false,
+    menuOpen: false,
     clubTab: 'overview',
-    selectedSport: 'Tennis',
-    scheduleSport: 'Tennis',
-    scheduleCourt: 1,
-    firstCourtBySport: { Tennis: 1, Pickleball: 11, Badminton: 21 },
-    scheduleHours: { opens: 8, closes: 20 },
-    tabs: {
-      overview: { label: 'AT A GLANCE', title: 'Overview', description: 'Your community, your matches, and your next game—all in one place.' },
-      leaderboard: { label: 'THE STANDINGS', title: 'Leaderboard', description: 'Follow your community’s progress, one match at a time.' },
-      schedules: { label: 'ON THE CALENDAR', title: 'Schedules', description: 'See what’s coming up on the court.' },
+    titles: {
+      overview: 'Overview',
+      calendar: 'Calendar',
+      leaderboard: 'Leaderboard',
+      sessions: 'Sessions & Queue',
+      profile: 'Profile',
+      player: 'Player',
+      players: 'Players',
+      settings: 'Settings',
+    },
+    sports: ['Tennis', 'Pickleball', 'Badminton'],
+    days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    rankNames: ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'],
+    today: new Date().getDay(),
+
+    sport: 'Tennis',
+    courts: [],
+    activeMatches: [],
+    leaderboard: [],
+    sessions: [],
+    queues: {},
+    schedule: [],
+    viewed: null,
+    eloHistory: [],
+
+    players: [],
+    playerSearch: '',
+    playerSort: 'name',
+    editing: null,
+    confirmDelete: null,
+
+    join: {},
+    matchForm: {},
+    newSession: { title: '', sport: 'Tennis', session_date: '', start_time: '18:00', end_time: '20:00', elo_bracket: '' },
+    settings: { name: '', student_id: '', class_year: '' },
+
+    async init() {
+      try {
+        this.user = (await this.api('GET', '/api/session')).user
+      } catch {}
+      this.openTab('overview')
     },
 
-    init() {
-      fetch('/api/session').then(async (response) => {
-        if (response.ok) this.user = (await response.json()).user
-      }).catch(() => {})
+    async api(method, url, body) {
+      const options = { method, headers: {} }
+      if (body !== undefined) {
+        options.headers['Content-Type'] = 'application/json'
+        options.body = JSON.stringify(body)
+      }
+      const response = await fetch(url, options)
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || 'Something went wrong.')
+      return result
+    },
+
+    async run(action) {
+      this.busy = true
+      this.message = ''
+      try {
+        await action()
+        await this.refresh()
+      } catch (error) {
+        this.message = error.message
+      } finally {
+        this.busy = false
+      }
+    },
+
+    async openTab(tab) {
+      if (tab !== this.clubTab) this.message = ''
+      this.clubTab = tab
+      this.menuOpen = false
+      this.editing = null
+      this.confirmDelete = null
+      if (tab === 'settings' && this.user) {
+        this.settings = { name: this.user.name, student_id: this.user.student_id, class_year: this.user.class_year ?? '' }
+      }
+      if (tab === 'profile' && this.user) await this.openPlayer(this.user.student_id, 'profile')
+      await this.refresh()
+    },
+
+    async refresh() {
+      try {
+        const courts = (await this.api('GET', '/api/courts')).courts
+        const sessions = (await this.api('GET', '/api/sessions')).sessions
+        const queues = {}
+        for (const s of sessions) {
+          if (s.is_active) queues[s.session_id] = (await this.api('GET', `/api/sessions/${s.session_id}/queue`)).queue
+          if (!this.join[s.session_id]) this.join[s.session_id] = { format: 'singles', court_id: '', partner_id: '' }
+        }
+        for (const c of courts) {
+          if (!this.matchForm[c.court_id]) this.matchForm[c.court_id] = { format: 'singles', player1_id: '', player2_id: '', player3_id: '', player4_id: '' }
+        }
+        this.activeMatches = (await this.api('GET', '/api/matches?active=true')).matches
+        this.leaderboard = (await this.api('GET', '/api/leaderboard')).players
+        this.schedule = (await this.api('GET', '/api/schedule')).schedule
+        this.courts = courts
+        this.queues = queues
+        this.sessions = sessions
+        if (this.clubTab === 'players') await this.loadPlayers()
+      } catch (error) {
+        this.message = error.message
+      }
+    },
+
+    async openPlayer(studentId, tab = 'player') {
+      this.clubTab = tab
+      try {
+        this.viewed = (await this.api('GET', `/api/players/${studentId}`)).player
+        this.eloHistory = (await this.api('GET', `/api/players/${studentId}/elo`)).elo_history
+      } catch (error) {
+        this.message = error.message
+      }
+    },
+
+    async loadPlayers() {
+      const query = new URLSearchParams({ search: this.playerSearch, sort: this.playerSort })
+      try {
+        this.players = (await this.api('GET', '/api/players?' + query)).players
+      } catch (error) {
+        this.message = error.message
+      }
+    },
+    sortPlayers(column) {
+      this.playerSort = column
+      this.loadPlayers()
+    },
+    savePlayer() {
+      const { student_id, name, class_year, elo } = this.editing
+      this.run(async () => {
+        await this.api('PATCH', `/api/players/${student_id}`, { name, class_year, elo })
+        this.editing = null
+      })
+    },
+    deletePlayer(studentId) {
+      if (this.confirmDelete !== studentId) { this.confirmDelete = studentId; return }
+      this.confirmDelete = null
+      this.run(() => this.api('DELETE', `/api/players/${studentId}`))
+    },
+    deleteSession(sessionId) {
+      if (this.confirmDelete !== 'session-' + sessionId) { this.confirmDelete = 'session-' + sessionId; return }
+      this.confirmDelete = null
+      this.run(() => this.api('DELETE', `/api/sessions/${sessionId}`))
+    },
+
+    courtsFor(sport) { return this.courts.filter((c) => c.sport === sport) },
+    matchOn(courtId) { return this.activeMatches.find((m) => m.court_id === courtId) },
+    slotsOn(weekday, sport = null) { return this.schedule.filter((s) => s.weekday === weekday && (!sport || s.sport === sport)) },
+    queueOf(sessionId) { return this.queues[sessionId] || [] },
+    myEntry(sessionId) { return this.queueOf(sessionId).find((q) => q.student_id === this.user?.student_id) },
+    get top5() { return this.leaderboard.slice(0, 5) },
+    get sessionDates() { return [...new Set(this.sessions.map((s) => s.session_date))] },
+    sessionsOn(date) { return this.sessions.filter((s) => s.session_date === date) },
+    formatDate(date) { return new Date(date + 'T00:00').toDateString() },
+    formatTime(time) {
+      const [hour, minute] = time.split(':').map(Number)
+      return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM')
+    },
+    timeRange(item) { return this.formatTime(item.start_time) + ' – ' + this.formatTime(item.end_time) },
+
+    playersOn(courtId) {
+      const m = this.matchOn(courtId)
+      if (!m) return []
+      return [m.player1_name, m.player3_name, m.player2_name, m.player4_name].filter(Boolean)
+    },
+    waitingFor(courtId) {
+      return Object.values(this.queues).flat().filter((q) => q.court_id === courtId).length
+    },
+    sideNames(m, side) {
+      return side === 1 ? [m.player1_name, m.player3_name].filter(Boolean).join(' & ')
+                        : [m.player2_name, m.player4_name].filter(Boolean).join(' & ')
+    },
+
+    get eloPoints() {
+      const values = [200, ...this.eloHistory.slice().reverse().map((h) => h.new_elo)]
+      const max = Math.max(...values), min = Math.min(...values)
+      return values.map((elo, i) => {
+        const x = values.length === 1 ? 0 : (i / (values.length - 1)) * 300
+        const y = max === min ? 50 : 95 - ((elo - min) / (max - min)) * 90
+        return x + ',' + y
+      }).join(' ')
+    },
+
+    joinQueue(sessionId) { this.run(() => this.api('POST', `/api/sessions/${sessionId}/queue`, this.join[sessionId])) },
+    leaveQueue(sessionId, studentId = 'me') { this.run(() => this.api('DELETE', `/api/sessions/${sessionId}/queue/${studentId}`)) },
+    assignCourt(sessionId, studentId, courtId) { this.run(() => this.api('PATCH', `/api/sessions/${sessionId}/queue/${studentId}`, { court_id: courtId })) },
+    setActive(sessionId, isActive) { this.run(() => this.api('PATCH', `/api/sessions/${sessionId}`, { is_active: isActive })) },
+    finishMatch(matchId, winnerId) { this.run(() => this.api('PATCH', `/api/matches/${matchId}`, { winner_id: winnerId })) },
+
+    startMatch(sessionId, courtId) {
+      const form = this.matchForm[courtId]
+      const body = { session_id: sessionId, court_id: courtId, player1_id: form.player1_id, player2_id: form.player2_id }
+      if (form.format === 'doubles') {
+        body.player3_id = form.player3_id
+        body.player4_id = form.player4_id
+      }
+      this.run(async () => {
+        await this.api('POST', '/api/matches', body)
+        this.matchForm[courtId] = { format: 'singles', player1_id: '', player2_id: '', player3_id: '', player4_id: '' }
+      })
+    },
+
+    addSession() {
+      const body = { ...this.newSession }
+      if (!body.session_date) delete body.session_date
+      this.run(async () => {
+        await this.api('POST', '/api/sessions', body)
+        this.newSession.title = ''
+      })
+    },
+
+    saveSettings() {
+      this.run(async () => {
+        await this.api('PATCH', `/api/players/${this.user.student_id}`, this.settings)
+        this.user = (await this.api('GET', '/api/session')).user
+        this.message = 'Saved.'
+      })
+    },
+
+    changePassword(form) {
+      const data = Object.fromEntries(new FormData(form))
+      this.run(async () => {
+        await this.api('PATCH', '/api/players/me/password', data)
+        form.reset()
+        this.message = 'Password changed.'
+      })
     },
 
     get signup() { return this.page === '#signup' },
     get accountPage() { return !this.user && (this.signup || this.page === '#login') },
-
-    courtsFor(sport) {
-      const firstCourt = this.firstCourtBySport[sport]
-      return Array.from({ length: 10 }, (_, index) => firstCourt + index)
-    },
-
-    get overviewCourts() { return this.courtsFor(this.selectedSport) },
-    get scheduleCourts() { return this.courtsFor(this.scheduleSport) },
-
-    scheduleCourtLabel(number) {
-      return 'Court ' + number + ' · ' + (number % 2 === 0 ? 'Doubles' : 'Singles')
-    },
-
-    get scheduleSlots() {
-      const { opens, closes } = this.scheduleHours
-      return Array.from({ length: closes - opens }, (_, index) => {
-        const start = opens + index
-        return this.formatHour(start) + ' – ' + this.formatHour(start + 1)
-      })
-    },
-
-    formatHour(hour) {
-      return (hour % 12 || 12) + ':00 ' + (hour % 24 < 12 ? 'AM' : 'PM')
-    },
-
-    selectScheduleSport(sport) {
-      this.scheduleSport = sport
-      this.scheduleCourt = this.firstCourtBySport[sport]
-    },
-
-    scheduleMarkup: `
-      <div class="schedule-pickers">
-        <label class="sport-picker">
-          Sports
-          <select :value="scheduleSport" @change="selectScheduleSport($event.target.value)">
-            <option>Tennis</option>
-            <option>Pickleball</option>
-            <option>Badminton</option>
-          </select>
-        </label>
-        <label class="sport-picker">
-          Court
-          <select x-model.number="scheduleCourt">
-            <template x-for="court in scheduleCourts" :key="court">
-              <option :value="court" :selected="court === scheduleCourt" x-text="scheduleCourtLabel(court)"></option>
-            </template>
-          </select>
-        </label>
-      </div>
-      <section aria-labelledby="court-schedule-heading">
-        <h3 id="court-schedule-heading" x-text="scheduleSport + ' · ' + scheduleCourtLabel(scheduleCourt)"></h3>
-        <ul class="court-schedule-slots">
-          <template x-for="slot in scheduleSlots" :key="slot">
-            <li>
-              <span x-text="slot"></span>
-              <button class="schedule-queue-button" type="button" disabled>Queue</button>
-            </li>
-          </template>
-        </ul>
-      </section>
-    `,
-
-    overviewMarkup: `
-      <div class="club-overview">
-        <label class="sport-picker">
-          Sports
-          <select x-model="selectedSport">
-            <option>Tennis</option>
-            <option>Pickleball</option>
-            <option>Badminton</option>
-          </select>
-        </label>
-        <div class="overview-courts" :data-sport="selectedSport">
-          <template x-for="number in overviewCourts" :key="number">
-            <section class="overview-court-card" :aria-labelledby="'court-title-' + number">
-              <div class="overview-court-visual">
-                <h3 :id="'court-title-' + number" x-text="'Court ' + number"></h3>
-                <div class="overview-court-drawing" aria-hidden="true">
-                  <div class="overview-court-singles"></div>
-                  <div class="overview-court-service"></div>
-                  <div class="overview-court-doubles-service"></div>
-                  <div class="overview-court-net"></div>
-                </div>
-              </div>
-              <dl class="overview-court-status">
-                <dt>Status</dt>
-                <dd></dd>
-              </dl>
-            </section>
-          </template>
-        </div>
-      </div>
-    `,
 
     navigate() {
       this.page = window.location.hash || '#home'
@@ -126,21 +245,16 @@ document.addEventListener('alpine:init', () => {
     },
 
     async submit(form) {
-      const data = new FormData(form)
+      const data = Object.fromEntries(new FormData(form))
       const signup = this.signup
-      if (signup && data.get('password') !== data.get('confirm')) {
+      if (signup && data.password !== data.confirm) {
         this.message = 'Your passwords do not match.'
         return
       }
       this.busy = true
       this.message = ''
       try {
-        const response = await fetch(signup ? '/api/signup' : '/api/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(data)),
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Unable to continue.')
+        const result = await this.api('POST', signup ? '/api/signup' : '/api/login', data)
         form.reset()
         if (signup) {
           this.page = '#login'
@@ -149,21 +263,21 @@ document.addEventListener('alpine:init', () => {
         } else {
           this.user = result.user
           window.location.hash = '#home'
+          this.openTab('overview')
         }
       } catch (error) {
-        this.message = error instanceof SyntaxError ? 'Account services are unavailable.' : error.message
-      } finally { this.busy = false }
+        this.message = error.message
+      } finally {
+        this.busy = false
+      }
     },
 
     async logout() {
-      this.busy = true
-      try {
-        const response = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        if (!response.ok) throw new Error('Unable to log out. Please try again.')
-        this.user = null
-        window.location.hash = '#home'
-      } catch (error) { this.message = error.message }
-      finally { this.busy = false }
+      await this.run(() => this.api('POST', '/api/logout', {}))
+      this.user = null
+      this.viewed = null
+      this.openTab('overview')
+      window.location.hash = '#home'
     },
   }))
 })

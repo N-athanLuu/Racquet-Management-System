@@ -1,12 +1,14 @@
+# Courts (table: courts)
 from flask import Blueprint, jsonify
 
-from api.validation import json_body, to_int
+from api.validation import json_body
 from auth import manager_required
 from db import get_conn
 
 bp = Blueprint('courts', __name__, url_prefix='/api/courts')
 
-COLUMNS = 'court_id, court_name, active_session_id'
+COLUMNS = 'court_id, court_name, sport'
+SPORTS = ['Tennis', 'Pickleball', 'Badminton']
 
 
 def read_fields(data, partial):
@@ -16,16 +18,14 @@ def read_fields(data, partial):
         if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
             return None, 'Court name is required (up to 100 characters).'
         fields['court_name'] = name.strip()
-    if 'active_session_id' in data:
-        if data['active_session_id'] in (None, ''):
-            fields['active_session_id'] = None
-        else:
-            fields['active_session_id'] = to_int(data['active_session_id'])
-            if fields['active_session_id'] is None:
-                return None, 'active_session_id must be a number or empty.'
+    if 'sport' in data:
+        if data['sport'] not in SPORTS:
+            return None, 'Sport must be Tennis, Pickleball or Badminton.'
+        fields['sport'] = data['sport']
     return fields, None
 
 
+# SELECT: all courts
 @bp.get('')
 def list_courts():
     with get_conn() as conn:
@@ -33,6 +33,7 @@ def list_courts():
     return jsonify(courts=rows)
 
 
+# SELECT: one court
 @bp.get('/<int:court_id>')
 def get_court(court_id):
     with get_conn() as conn:
@@ -42,22 +43,23 @@ def get_court(court_id):
     return jsonify(court=row)
 
 
+# INSERT: add a court (managers)
 @bp.post('')
 @manager_required
 def create_court():
     fields, error = read_fields(json_body(), partial=False)
     if error:
         return jsonify(error=error), 400
-    fields.setdefault('active_session_id', None)
+    fields.setdefault('sport', 'Tennis')
     with get_conn() as conn:
         row = conn.execute(
-            'INSERT INTO courts (court_name, active_session_id) '
-            f'VALUES (%(court_name)s, %(active_session_id)s) RETURNING {COLUMNS}',
+            f'INSERT INTO courts (court_name, sport) VALUES (%(court_name)s, %(sport)s) RETURNING {COLUMNS}',
             fields,
         ).fetchone()
     return jsonify(court=row), 201
 
 
+# UPDATE: rename a court or change its sport (managers)
 @bp.patch('/<int:court_id>')
 @manager_required
 def update_court(court_id):
@@ -77,6 +79,7 @@ def update_court(court_id):
     return jsonify(court=row)
 
 
+# DELETE: remove a court (managers)
 @bp.delete('/<int:court_id>')
 @manager_required
 def delete_court(court_id):

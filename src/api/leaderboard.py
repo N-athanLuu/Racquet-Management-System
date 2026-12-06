@@ -1,3 +1,4 @@
+# Leaderboard: players ranked by elo (view: leaderboard)
 from flask import Blueprint, jsonify, request
 
 from api.ranking import rank_info
@@ -9,6 +10,7 @@ DEFAULT_LIMIT = 50
 MAX_LIMIT = 100
 
 
+# SELECT: players in rank order, with wins and losses
 @bp.get('')
 def get_leaderboard():
     limit = request.args.get('limit', DEFAULT_LIMIT, type=int)
@@ -17,7 +19,9 @@ def get_leaderboard():
         rows = conn.execute(
             '''
             SELECT l.rank AS leaderboard_position, p.student_id, p.name,
-                   p.class_year, p.elo, p.total_games
+                   p.class_year, p.elo, p.total_games,
+                   (SELECT COUNT(*) FROM elo_history h
+                    WHERE h.student_id = p.student_id AND h.elo_change > 0) AS wins
             FROM leaderboard l
             JOIN players p USING (student_id)
             ORDER BY l.rank, p.name
@@ -25,4 +29,6 @@ def get_leaderboard():
             ''',
             (limit,),
         ).fetchall()
-    return jsonify(players=[{**row, **rank_info(row['elo'])} for row in rows])
+    return jsonify(players=[
+        {**row, **rank_info(row['elo']), 'losses': row['total_games'] - row['wins']} for row in rows
+    ])

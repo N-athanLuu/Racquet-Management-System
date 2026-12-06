@@ -1,3 +1,4 @@
+# Elo and rank rules
 STARTING_ELO = 200
 ELO_PER_WIN = 20
 ELO_PER_LOSS = 20
@@ -23,6 +24,7 @@ def progress_in_rank(elo: int) -> int | None:
     return max(0, elo - STARTING_ELO) % ELO_PER_RANK
 
 
+# +20 for a win, -20 for a loss, never below 200
 def elo_after_match(elo: int, won: bool) -> int:
     change = ELO_PER_WIN if won else -ELO_PER_LOSS
     return max(STARTING_ELO, elo + change)

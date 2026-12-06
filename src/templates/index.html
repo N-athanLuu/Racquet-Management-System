@@ -15,6 +15,15 @@
       <header>
         <span class="brand">◉ Carden Dang, Nathan Luu, Troy Quach</span>
         <nav class="account-nav" aria-label="Account">
+          <template x-if="user">
+            <div class="account-menu" @click.outside="menuOpen = false">
+              <button class="account-button" @click="menuOpen = !menuOpen" :aria-expanded="String(menuOpen)"
+                      x-text="user.name + (user.is_manager ? ' · Manager' : '') + ' ▾'"></button>
+              <div class="dropdown" x-show="menuOpen">
+                <button @click="openTab('settings'); document.querySelector('.club-dashboard')?.scrollIntoView()">Settings</button>
+              </div>
+            </div>
+          </template>
           <template x-if="user"><button class="logout-button" @click="logout()" :disabled="busy">Log out</button></template>
           <template x-if="!user"><a href="#login">Log in</a></template>
         </nav>
@@ -23,59 +32,398 @@
       <main>
         <template x-if="accountPage">
           <section class="account-panel" aria-labelledby="account-title">
-            <a href="#home">← Back to home</a>
-            <h1 id="account-title" x-text="signup ? 'Sign up' : 'Welcome back.'"></h1>
+            <a href="#home">← Back</a>
+            <h1 id="account-title" x-text="signup ? 'Sign up' : 'Log in'"></h1>
             <form x-ref="accountForm" @submit.prevent="submit($el)">
               <template x-if="signup"><label>Full name<input name="name" autocomplete="name" required /></label></template>
-              <label>Email address<input name="email" type="email" autocomplete="email" required /></label>
+              <label>Student ID<input name="student_id" inputmode="numeric" pattern="[0-9]{9}" title="9 digits" autocomplete="username" required /></label>
+              <template x-if="signup"><label>Class year (optional)<input name="class_year" type="number" min="1" max="8" /></label></template>
               <label>Password<input name="password" type="password" :autocomplete="signup ? 'new-password' : 'current-password'" :minlength="signup ? 8 : null" required /></label>
-              <template x-if="signup"><small>Use at least 8 characters.</small></template>
               <template x-if="signup"><label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="8" required /></label></template>
-              <button class="button" type="submit" :disabled="busy" x-text="(busy ? 'Please wait…' : signup ? 'Sign up' : 'Log in') + ' ↗'"></button>
+              <button class="button" type="submit" :disabled="busy" x-text="busy ? 'Please wait…' : signup ? 'Sign up' : 'Log in'"></button>
               <p role="status" x-text="message"></p>
             </form>
-            <p><span x-text="signup ? 'Already have an account?' : 'New here?'"></span> <a :href="signup ? '#login' : '#signup'" x-text="signup ? 'Log in' : 'Sign up'"></a></p>
+            <p><a :href="signup ? '#login' : '#signup'" x-text="signup ? 'Log in instead' : 'Sign up'"></a></p>
           </section>
         </template>
 
         <template x-if="!accountPage">
-          <div>
-            <p class="eyebrow">● &nbsp; MANAGING MATCHPLAY AND LEADERBOARD</p>
-            <p role="status" x-show="message" x-text="message"></p>
-            <h1>Racquet Sport<br />Management <em>System</em></h1>
-            <p class="intro">Your next great match starts here. A simple space to bring the tennis, pickleball, and badminton community together, on and off the court.</p>
-            <div class="caption" style="justify-content: flex-end"><span>GAME. SET. GO.</span></div>
-          </div>
+          <h1>Racquet Sport<br />Management <em>System</em></h1>
         </template>
       </main>
 
       <template x-if="!accountPage">
-        <section class="club-dashboard" aria-label="Club activity">
+        <section class="club-dashboard" aria-label="Club">
           <aside class="club-sidebar">
-            <p class="label">YOUR CLUB</p>
             <nav aria-label="Club sections">
-              <button type="button" :aria-pressed="String(clubTab === 'overview')" @click="clubTab = 'overview'"><span aria-hidden="true">▤</span> Overview</button>
-              <button type="button" :aria-pressed="String(clubTab === 'leaderboard')" @click="clubTab = 'leaderboard'"><span aria-hidden="true">♛</span> Leaderboard</button>
-              <button type="button" :aria-pressed="String(clubTab === 'schedules')" @click="clubTab = 'schedules'"><span aria-hidden="true">▦</span> Schedules</button>
+              <button type="button" :aria-pressed="String(clubTab === 'overview')" @click="openTab('overview')">▤ Overview</button>
+              <button type="button" :aria-pressed="String(clubTab === 'calendar')" @click="openTab('calendar')">▦ Calendar</button>
+              <button type="button" :aria-pressed="String(clubTab === 'leaderboard' || clubTab === 'player')" @click="openTab('leaderboard')">♛ Leaderboard</button>
+              <button type="button" :aria-pressed="String(clubTab === 'sessions')" @click="openTab('sessions')">☰ Sessions &amp; Queue</button>
+              <template x-if="user">
+                <button type="button" :aria-pressed="String(clubTab === 'profile')" @click="openTab('profile')">☺ Profile</button>
+              </template>
+              <template x-if="user?.is_manager">
+                <button type="button" :aria-pressed="String(clubTab === 'players')" @click="openTab('players')">✎ Players</button>
+              </template>
             </nav>
           </aside>
 
           <section class="club-content" aria-labelledby="club-heading" aria-live="polite">
-            <p class="label" x-text="tabs[clubTab].label"></p>
-            <h2 id="club-heading" x-text="tabs[clubTab].title"></h2>
-            <p class="club-description" x-text="tabs[clubTab].description"></p>
+            <div class="heading-row">
+              <h2 id="club-heading" x-text="clubTab === 'player' && viewed ? viewed.name : titles[clubTab]"></h2>
+              <a x-show="clubTab === 'calendar'" href="https://fitness.sjsu.edu/Facility/GetSchedule?facilityId=18a7db7d-17c9-4cef-8838-13a3e2027ed9" target="_blank" rel="noopener">fitness.sjsu.edu schedule</a>
+            </div>
+            <p class="notice" role="status" x-show="message" x-text="message"></p>
 
-            <div x-show="clubTab === 'overview'" x-html="overviewMarkup"></div>
+            <div x-show="clubTab === 'overview'">
+              <label class="sport-picker">
+                Sport
+                <select x-model="sport">
+                  <template x-for="s in sports" :key="s"><option x-text="s"></option></template>
+                </select>
+              </label>
 
-            <div class="standings-scroll" x-show="clubTab === 'leaderboard'">
+              <h3>Courts</h3>
+              <div class="overview-courts" :data-sport="sport">
+                <template x-for="court in courtsFor(sport)" :key="court.court_id">
+                  <section class="overview-court-card">
+                    <div class="overview-court-visual">
+                      <h3 x-text="court.court_name"></h3>
+                      <div class="overview-court-drawing" aria-hidden="true">
+                        <div class="overview-court-singles"></div>
+                        <div class="overview-court-service"></div>
+                        <div class="overview-court-doubles-service"></div>
+                        <div class="overview-court-net"></div>
+                      </div>
+                    </div>
+                    <div class="court-status">
+                      <strong x-text="playersOn(court.court_id).length + ' playing'"></strong>
+                      <span x-text="playersOn(court.court_id).join(', ') || 'Open'"></span>
+                      <span x-text="waitingFor(court.court_id) + ' waiting'"></span>
+                    </div>
+                  </section>
+                </template>
+              </div>
+
+              <h3>This week</h3>
+              <div class="week">
+                <template x-for="(day, i) in days" :key="day">
+                  <div class="week-day" :class="{ today: i === today }">
+                    <strong x-text="day.slice(0, 3)"></strong>
+                    <template x-for="slot in slotsOn(i, sport)" :key="slot.schedule_id">
+                      <span><span x-text="slot.label + ' ' + timeRange(slot)"></span><br /><span class="muted" x-text="slot.location"></span></span>
+                    </template>
+                    <span class="muted" x-show="slotsOn(i, sport).length === 0">—</span>
+                  </div>
+                </template>
+              </div>
+
+              <h3>Top 5</h3>
               <table class="standings">
-                <caption class="visually-hidden">Club leaderboard</caption>
-                <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Played</th><th scope="col">Wins</th><th scope="col">Points</th></tr></thead>
-                <tbody><tr><td colspan="5">No rankings yet. Standings will appear once match results are available.</td></tr></tbody>
+                <thead><tr><th>#</th><th>Player</th><th>Rank</th><th>Elo</th><th>W / L</th></tr></thead>
+                <tbody>
+                  <template x-for="p in top5" :key="p.student_id">
+                    <tr class="clickable" tabindex="0" @click="openPlayer(p.student_id)" @keydown.enter="openPlayer(p.student_id)">
+                      <td x-text="p.leaderboard_position"></td>
+                      <td x-text="p.name"></td>
+                      <td x-text="p.rank"></td>
+                      <td x-text="p.elo"></td>
+                      <td x-text="p.wins + ' / ' + p.losses"></td>
+                    </tr>
+                  </template>
+                </tbody>
               </table>
             </div>
 
-            <div x-show="clubTab === 'schedules'" x-html="scheduleMarkup"></div>
+            <div x-show="clubTab === 'calendar'">
+              <div class="week">
+                <template x-for="(day, i) in days" :key="day">
+                  <div class="week-day" :class="{ today: i === today }">
+                    <strong x-text="day"></strong>
+                    <template x-for="slot in slotsOn(i)" :key="slot.schedule_id">
+                      <span><b x-text="slot.sport"></b> · <span x-text="slot.label"></span><br /><span x-text="timeRange(slot)"></span><br /><span class="muted" x-text="slot.location"></span></span>
+                    </template>
+                    <span class="muted" x-show="slotsOn(i).length === 0">Closed</span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="standings-scroll" x-show="clubTab === 'leaderboard'">
+              <table class="standings">
+                <thead><tr><th>#</th><th>Player</th><th>Year</th><th>Rank</th><th>Elo</th><th>W / L</th></tr></thead>
+                <tbody>
+                  <template x-for="p in leaderboard" :key="p.student_id">
+                    <tr class="clickable" tabindex="0" :class="{ me: p.student_id === user?.student_id }" @click="openPlayer(p.student_id)" @keydown.enter="openPlayer(p.student_id)">
+                      <td x-text="p.leaderboard_position"></td>
+                      <td x-text="p.name"></td>
+                      <td x-text="p.class_year ?? '—'"></td>
+                      <td x-text="p.rank"></td>
+                      <td x-text="p.elo"></td>
+                      <td x-text="p.wins + ' / ' + p.losses"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <div x-show="clubTab === 'profile' || clubTab === 'player'">
+              <template x-if="clubTab === 'player'"><p><a class="link" href="#" @click.prevent="openTab('leaderboard')">← Leaderboard</a></p></template>
+              <template x-if="viewed">
+                <div>
+                  <dl class="profile-stats">
+                    <div><dt>Name</dt><dd x-text="viewed.name"></dd></div>
+                    <div><dt>Year</dt><dd x-text="viewed.class_year ?? '—'"></dd></div>
+                    <div><dt>Leaderboard</dt><dd x-text="'#' + viewed.leaderboard_position"></dd></div>
+                    <div><dt>Rank</dt><dd x-text="viewed.rank"></dd></div>
+                    <div><dt>Elo</dt><dd x-text="viewed.elo"></dd></div>
+                    <div><dt>W / L</dt><dd x-text="viewed.wins + ' / ' + viewed.losses"></dd></div>
+                  </dl>
+
+                  <h3>Elo</h3>
+                  <p class="muted" x-show="eloHistory.length === 0">No matches yet.</p>
+                  <div class="elo-chart" x-show="eloHistory.length > 0">
+                    <span class="elo-y">Elo</span>
+                    <svg class="elo-graph" viewBox="-5 0 310 100" preserveAspectRatio="none" role="img" aria-label="Elo after each match">
+                      <polyline :points="eloPoints" fill="none" stroke="#125abb" stroke-width="2" vector-effect="non-scaling-stroke" />
+                    </svg>
+                    <span class="elo-x">Matches played</span>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <div x-show="clubTab === 'settings'">
+              <template x-if="user">
+                <div>
+                  <form class="stack-form" @submit.prevent="saveSettings()">
+                    <label>Name<input x-model="settings.name" required /></label>
+                    <label>Student ID<input x-model="settings.student_id" inputmode="numeric" pattern="[0-9]{9}" title="9 digits" required /></label>
+                    <label>Class year<input x-model="settings.class_year" type="number" min="1" max="8" /></label>
+                    <button class="small-button" type="submit" :disabled="busy">Save</button>
+                  </form>
+
+                  <h3>Password</h3>
+                  <form class="stack-form" @submit.prevent="changePassword($el)">
+                    <label>Current password<input name="current_password" type="password" autocomplete="current-password" required /></label>
+                    <label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="8" required /></label>
+                    <button class="small-button" type="submit" :disabled="busy">Change password</button>
+                  </form>
+                </div>
+              </template>
+            </div>
+
+            <div x-show="clubTab === 'players'">
+              <template x-if="user?.is_manager">
+                <div>
+                  <label class="sport-picker">
+                    Search
+                    <input class="search-box" type="search" x-model="playerSearch" @input.debounce.300ms="loadPlayers()" placeholder="Name or student ID" />
+                  </label>
+                  <div class="standings-scroll">
+                    <table class="standings">
+                      <thead>
+                        <tr>
+                          <th>Student ID</th>
+                          <th><button class="sort-button" @click="sortPlayers('name')" x-text="'Name' + (playerSort === 'name' ? ' ▲' : '')"></button></th>
+                          <th><button class="sort-button" @click="sortPlayers('class_year')" x-text="'Year' + (playerSort === 'class_year' ? ' ▲' : '')"></button></th>
+                          <th><button class="sort-button" @click="sortPlayers('elo')" x-text="'Elo' + (playerSort === 'elo' ? ' ▼' : '')"></button></th>
+                          <th><button class="sort-button" @click="sortPlayers('total_games')" x-text="'Played' + (playerSort === 'total_games' ? ' ▼' : '')"></button></th>
+                          <th></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr x-show="players.length === 0"><td colspan="6" class="muted">No players found.</td></tr>
+                        <template x-for="p in players" :key="p.student_id">
+                          <tr>
+                            <td x-text="p.student_id"></td>
+                            <template x-if="editing?.student_id !== p.student_id">
+                              <td x-text="p.name"></td>
+                            </template>
+                            <template x-if="editing?.student_id !== p.student_id">
+                              <td x-text="p.class_year ?? '—'"></td>
+                            </template>
+                            <template x-if="editing?.student_id !== p.student_id">
+                              <td x-text="p.elo + ' · ' + p.rank"></td>
+                            </template>
+                            <template x-if="editing?.student_id === p.student_id">
+                              <td><input class="cell-input" x-model="editing.name" aria-label="Name" /></td>
+                            </template>
+                            <template x-if="editing?.student_id === p.student_id">
+                              <td><input class="cell-input short" x-model="editing.class_year" type="number" min="1" max="8" aria-label="Class year" /></td>
+                            </template>
+                            <template x-if="editing?.student_id === p.student_id">
+                              <td><input class="cell-input short" x-model="editing.elo" type="number" min="200" step="20" aria-label="Elo" /></td>
+                            </template>
+                            <td x-text="p.total_games"></td>
+                            <td class="row-actions">
+                              <template x-if="editing?.student_id !== p.student_id">
+                                <button class="small-button" :disabled="busy" @click="editing = { ...p, class_year: p.class_year ?? '' }">Edit</button>
+                              </template>
+                              <template x-if="editing?.student_id === p.student_id">
+                                <button class="small-button" :disabled="busy" @click="savePlayer()">Save</button>
+                              </template>
+                              <template x-if="editing?.student_id === p.student_id">
+                                <button class="small-button" @click="editing = null">Cancel</button>
+                              </template>
+                              <button class="small-button danger" :disabled="busy" @click="deletePlayer(p.student_id)" x-text="confirmDelete === p.student_id ? 'Sure? Click again' : 'Delete'"></button>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <div x-show="clubTab === 'sessions'">
+              <template x-if="user?.is_manager">
+                <form class="manager-form" @submit.prevent="addSession()">
+                  <strong>New session</strong>
+                  <input x-model="newSession.title" placeholder="Title" required />
+                  <select x-model="newSession.sport">
+                    <template x-for="s in sports" :key="s"><option x-text="s"></option></template>
+                  </select>
+                  <input x-model="newSession.session_date" type="date" />
+                  <input x-model="newSession.start_time" type="time" required />
+                  <input x-model="newSession.end_time" type="time" required />
+                  <select x-model="newSession.elo_bracket">
+                    <option value="">All ranks</option>
+                    <template x-for="(name, i) in rankNames" :key="i"><option :value="i" x-text="name"></option></template>
+                  </select>
+                  <button class="small-button" type="submit" :disabled="busy">Create</button>
+                </form>
+              </template>
+
+              <p class="muted" x-show="sessions.length === 0">No sessions this week.</p>
+
+              <template x-for="date in sessionDates" :key="date">
+                <section class="session-day">
+                  <h3 x-text="formatDate(date)"></h3>
+                  <template x-for="s in sessionsOn(date)" :key="s.session_id">
+                    <article class="session-card">
+                      <div class="session-head">
+                        <div>
+                          <strong x-text="s.title"></strong>
+                          <span x-text="s.sport + ' · ' + timeRange(s) + (s.elo_bracket !== null ? ' · ' + rankNames[s.elo_bracket] + ' only' : '')"></span>
+                        </div>
+                        <span class="badge" :class="{ live: s.is_active }" x-text="s.is_active ? 'Active' : 'Not started'"></span>
+                      </div>
+
+                      <template x-if="user?.is_manager">
+                        <div class="small-actions">
+                          <button class="small-button" :disabled="busy" @click="setActive(s.session_id, !s.is_active)" x-text="s.is_active ? 'End session' : 'Start session'"></button>
+                          <button class="small-button danger" :disabled="busy" @click="deleteSession(s.session_id)" x-text="confirmDelete === 'session-' + s.session_id ? 'Sure? Click again' : 'Delete session'"></button>
+                        </div>
+                      </template>
+
+                      <template x-if="s.is_active">
+                        <div>
+                          <table class="queue-table">
+                            <thead><tr><th>#</th><th>Player</th><th>Format</th><th>Court</th><th>Partner</th><th></th></tr></thead>
+                            <tbody>
+                              <tr x-show="queueOf(s.session_id).length === 0"><td colspan="6" class="muted">Nobody is waiting.</td></tr>
+                              <template x-for="q in queueOf(s.session_id)" :key="q.student_id">
+                                <tr>
+                                  <td x-text="q.position"></td>
+                                  <td x-text="q.name + ' (' + q.elo + ')'"></td>
+                                  <td x-text="q.format"></td>
+                                  <td>
+                                    <template x-if="!user?.is_manager"><span x-text="q.court_name || 'Any'"></span></template>
+                                    <template x-if="user?.is_manager">
+                                      <select :disabled="busy" @change="assignCourt(s.session_id, q.student_id, $event.target.value)">
+                                        <option value="" :selected="!q.court_id">Any</option>
+                                        <template x-for="c in courtsFor(s.sport)" :key="c.court_id">
+                                          <option :value="c.court_id" :selected="c.court_id === q.court_id" x-text="c.court_name"></option>
+                                        </template>
+                                      </select>
+                                    </template>
+                                  </td>
+                                  <td x-text="q.partner_name || '—'"></td>
+                                  <td>
+                                    <template x-if="user?.is_manager || q.student_id === user?.student_id">
+                                      <button class="small-button" :disabled="busy" @click="leaveQueue(s.session_id, q.student_id)" x-text="q.student_id === user?.student_id ? 'Leave' : 'Remove'"></button>
+                                    </template>
+                                  </td>
+                                </tr>
+                              </template>
+                            </tbody>
+                          </table>
+
+                          <template x-if="user && !myEntry(s.session_id)">
+                            <form class="manager-form" @submit.prevent="joinQueue(s.session_id)">
+                              <select x-model="join[s.session_id].format">
+                                <option value="singles">Singles</option>
+                                <option value="doubles">Doubles</option>
+                              </select>
+                              <select x-model="join[s.session_id].court_id">
+                                <option value="">Any court</option>
+                                <template x-for="c in courtsFor(s.sport)" :key="c.court_id"><option :value="c.court_id" x-text="c.court_name"></option></template>
+                              </select>
+                              <select x-model="join[s.session_id].partner_id">
+                                <option value="">No partner preference</option>
+                                <template x-for="q in queueOf(s.session_id)" :key="q.student_id"><option :value="q.student_id" x-text="q.name"></option></template>
+                              </select>
+                              <button class="small-button" type="submit" :disabled="busy">Join queue</button>
+                            </form>
+                          </template>
+                          <template x-if="!user"><p><a class="link" href="#login">Log in</a> to join.</p></template>
+
+                          <template x-if="user?.is_manager">
+                            <div class="session-courts">
+                              <template x-for="c in courtsFor(s.sport)" :key="c.court_id">
+                                <div class="session-court">
+                                  <strong x-text="c.court_name"></strong>
+                                  <template x-if="matchOn(c.court_id)">
+                                    <div class="small-actions">
+                                      <span>Winner:</span>
+                                      <button class="small-button" :disabled="busy" @click="finishMatch(matchOn(c.court_id).match_id, matchOn(c.court_id).player1_id)" x-text="sideNames(matchOn(c.court_id), 1)"></button>
+                                      <button class="small-button" :disabled="busy" @click="finishMatch(matchOn(c.court_id).match_id, matchOn(c.court_id).player2_id)" x-text="sideNames(matchOn(c.court_id), 2)"></button>
+                                    </div>
+                                  </template>
+                                  <template x-if="!matchOn(c.court_id)">
+                                    <form class="small-actions" @submit.prevent="startMatch(s.session_id, c.court_id)">
+                                      <select x-model="matchForm[c.court_id].format">
+                                        <option value="singles">Singles</option>
+                                        <option value="doubles">Doubles</option>
+                                      </select>
+                                      <select x-model="matchForm[c.court_id].player1_id" required>
+                                        <option value="">Side 1</option>
+                                        <template x-for="q in queueOf(s.session_id)" :key="q.student_id"><option :value="q.student_id" x-text="q.name"></option></template>
+                                      </select>
+                                      <template x-if="matchForm[c.court_id].format === 'doubles'">
+                                        <select x-model="matchForm[c.court_id].player3_id" required>
+                                          <option value="">Side 1 partner</option>
+                                          <template x-for="q in queueOf(s.session_id)" :key="q.student_id"><option :value="q.student_id" x-text="q.name"></option></template>
+                                        </select>
+                                      </template>
+                                      <span>vs</span>
+                                      <select x-model="matchForm[c.court_id].player2_id" required>
+                                        <option value="">Side 2</option>
+                                        <template x-for="q in queueOf(s.session_id)" :key="q.student_id"><option :value="q.student_id" x-text="q.name"></option></template>
+                                      </select>
+                                      <template x-if="matchForm[c.court_id].format === 'doubles'">
+                                        <select x-model="matchForm[c.court_id].player4_id" required>
+                                          <option value="">Side 2 partner</option>
+                                          <template x-for="q in queueOf(s.session_id)" :key="q.student_id"><option :value="q.student_id" x-text="q.name"></option></template>
+                                        </select>
+                                      </template>
+                                      <button class="small-button" type="submit" :disabled="busy">Start</button>
+                                    </form>
+                                  </template>
+                                </div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+                    </article>
+                  </template>
+                </section>
+              </template>
+            </div>
           </section>
         </section>
       </template>

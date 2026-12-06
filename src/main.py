@@ -1,3 +1,4 @@
+# App setup: settings, routes, database error handling
 import os
 import secrets
 from datetime import date, time, timedelta
@@ -13,6 +14,7 @@ from api.leaderboard import bp as leaderboard_bp
 from api.matches import bp as matches_bp
 from api.profiles import bp as players_bp
 from api.queues import bp as queues_bp
+from api.schedule import bp as schedule_bp
 from api.sessions import bp as sessions_bp
 from auth import bp as auth_bp
 
@@ -38,10 +40,11 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 
-for blueprint in (auth_bp, players_bp, leaderboard_bp, sessions_bp, courts_bp, queues_bp, matches_bp):
+for blueprint in (auth_bp, players_bp, leaderboard_bp, sessions_bp, courts_bp, queues_bp, matches_bp, schedule_bp):
     app.register_blueprint(blueprint)
 
 
+# database errors -> plain messages
 @app.errorhandler(errors.UniqueViolation)
 def unique_violation(error):
     return jsonify(error='Already exists.'), 409
@@ -57,6 +60,7 @@ def check_violation(error):
     return jsonify(error='A value is out of the allowed range.'), 400
 
 
+# any other database error, including no connection
 @app.errorhandler(psycopg.Error)
 def database_error(error):
     app.logger.error('Database operation failed: %s', type(error).__name__)

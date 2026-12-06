@@ -1,7 +1,9 @@
+# Sessions: list, create, start, end, delete (tables: game_sessions, schedule, queue)
 from datetime import date, time
 
 from flask import Blueprint, jsonify, request
 
+from api.courts import SPORTS
 from api.ranking import MAX_BRACKET
 from api.validation import json_body, to_int
 from auth import manager_required
@@ -9,9 +11,19 @@ from db import get_conn
 
 bp = Blueprint('sessions', __name__, url_prefix='/api/sessions')
 
-COLUMNS = 'session_id, title, session_date, start_time, end_time, elo_bracket, is_active'
+COLUMNS = 'session_id, title, sport, schedule_id, session_date, start_time, end_time, elo_bracket, is_active'
+
+CREATE_FROM_SCHEDULE = '''
+    INSERT INTO game_sessions (title, sport, schedule_id, session_date, start_time, end_time)
+    SELECT s.label, s.sport, s.schedule_id, day::date, s.start_time, s.end_time
+    FROM schedule s
+    JOIN generate_series(CURRENT_DATE, CURRENT_DATE + 6, INTERVAL '1 day') AS day
+      ON EXTRACT(DOW FROM day) = s.weekday
+    ON CONFLICT (schedule_id, session_date) DO NOTHING
+'''
 
 
+# check the session fields
 def read_fields(data, partial):
     fields = {}
     if 'title' in data or not partial:
@@ -19,6 +31,10 @@ def read_fields(data, partial):
         if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
             return None, 'Title is required (up to 100 characters).'
         fields['title'] = title.strip()
+    if 'sport' in data:
+        if data['sport'] not in SPORTS:
+            return None, 'Sport must be Tennis, Pickleball or Badminton.'
+        fields['sport'] = data['sport']
     if 'session_date' in data:
         try:
             fields['session_date'] = date.fromisoformat(data['session_date'])
@@ -45,6 +61,7 @@ def read_fields(data, partial):
     return fields, None
 
 
+# SELECT: upcoming sessions (first UPDATE old ones to closed, INSERT the coming week from the schedule)
 @bp.get('')
 def list_sessions():
     conditions, params = [], []
@@ -56,15 +73,24 @@ def list_sessions():
         except ValueError:
             return jsonify(error='Date must look like 2026-12-02.'), 400
         conditions.append('session_date = %s')
-    where = ' WHERE ' + ' AND '.join(conditions) if conditions else ''
+    else:
+        conditions.append('session_date >= CURRENT_DATE')
+    where = ' WHERE ' + ' AND '.join(conditions)
     with get_conn() as conn:
+        conn.execute(
+            'DELETE FROM queue WHERE session_id IN '
+            '(SELECT session_id FROM game_sessions WHERE is_active AND session_date < CURRENT_DATE)'
+        )
+        conn.execute('UPDATE game_sessions SET is_active = FALSE WHERE is_active AND session_date < CURRENT_DATE')
+        conn.execute(CREATE_FROM_SCHEDULE)
         rows = conn.execute(
-            f'SELECT {COLUMNS} FROM game_sessions{where} ORDER BY session_date DESC, start_time DESC LIMIT 100',
+            f'SELECT {COLUMNS} FROM game_sessions{where} ORDER BY session_date, start_time LIMIT 100',
             params,
         ).fetchall()
     return jsonify(sessions=rows)
 
 
+# SELECT: one session
 @bp.get('/<int:session_id>')
 def get_session(session_id):
     with get_conn() as conn:
@@ -74,6 +100,7 @@ def get_session(session_id):
     return jsonify(session=row)
 
 
+# INSERT: create a session by hand (managers)
 @bp.post('')
 @manager_required
 def create_session():
@@ -82,12 +109,12 @@ def create_session():
         return jsonify(error=error), 400
     if fields['end_time'] <= fields['start_time']:
         return jsonify(error='End time must be after start time.'), 400
-    fields = {'session_date': None, 'elo_bracket': None, 'is_active': False, **fields}
+    fields = {'session_date': None, 'elo_bracket': None, 'is_active': False, 'sport': 'Tennis', **fields}
     with get_conn() as conn:
         row = conn.execute(
             f'''
-            INSERT INTO game_sessions (title, session_date, start_time, end_time, elo_bracket, is_active)
-            VALUES (%(title)s, COALESCE(%(session_date)s, CURRENT_DATE), %(start_time)s, %(end_time)s,
+            INSERT INTO game_sessions (title, sport, session_date, start_time, end_time, elo_bracket, is_active)
+            VALUES (%(title)s, %(sport)s, COALESCE(%(session_date)s, CURRENT_DATE), %(start_time)s, %(end_time)s,
                     %(elo_bracket)s, %(is_active)s)
             RETURNING {COLUMNS}
             ''',
@@ -96,6 +123,7 @@ def create_session():
     return jsonify(session=row), 201
 
 
+# UPDATE: edit, start or end a session (managers). ending it clears the queue
 @bp.patch('/<int:session_id>')
 @manager_required
 def update_session(session_id):
@@ -118,9 +146,12 @@ def update_session(session_id):
             f'UPDATE game_sessions SET {assignments} WHERE session_id = %(session_id)s RETURNING {COLUMNS}',
             {**fields, 'session_id': session_id},
         ).fetchone()
+        if fields.get('is_active') is False:
+            conn.execute('DELETE FROM queue WHERE session_id = %s', (session_id,))
     return jsonify(session=row)
 
 
+# DELETE: remove a session and its queue (managers)
 @bp.delete('/<int:session_id>')
 @manager_required
 def delete_session(session_id):

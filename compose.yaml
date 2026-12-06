@@ -5,9 +5,12 @@ services:
       POSTGRES_USER: tennis
       POSTGRES_PASSWORD: tennis
       POSTGRES_DB: tennis
+      TZ: America/Los_Angeles
+      PGTZ: America/Los_Angeles
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/create_schema.sql:/docker-entrypoint-initdb.d/1_create_schema.sql
+      - ./db/initialize_data.sql:/docker-entrypoint-initdb.d/2_initialize_data.sql
     ports:
       - "127.0.0.1:5432:5432"
 
@@ -17,6 +20,7 @@ services:
       DATABASE_URL: postgresql://tennis:tennis@db:5432/tennis
       SECRET_KEY: ${SECRET_KEY}
       COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      TZ: America/Los_Angeles
     ports:
       - "127.0.0.1:5000:5000"
     volumes:

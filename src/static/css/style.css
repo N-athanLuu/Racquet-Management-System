@@ -16,32 +16,18 @@ a:focus-visible { outline: 3px solid #dcf99a; outline-offset: 7px; }
 .net { position: absolute; top: 50%; left: -6%; width: 112%; height: 7px; background: #ffffffc9; box-shadow: 0 9px 16px #082f7340; }
 header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 35px 6%; }
 .brand { font-size: 23px; font-weight: 800; letter-spacing: -1px; }
-main { position: relative; padding: 82px 6% 28px; min-height: 640px; }
-.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 2px; margin: 0 0 30px; }
+main { position: relative; padding: 30px 6% 60px; }
 h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(52px, 6.8vw, 100px); font-style: italic; line-height: 1.02; letter-spacing: -5px; margin: 0; font-weight: 400; }
 h1 em { font-style: inherit; }
-.intro { max-width: 390px; font-size: 16px; line-height: 1.75; color: #e1edfc; margin: 28px 0; }
 .button { display: inline-flex; gap: 42px; align-items: center; background: white; color: #154c93; padding: 17px 21px; border-radius: 3px; font-size: 14px; font-weight: 700; }
 .button:hover { background: #e7f2ff; }
-.caption { display: flex; justify-content: space-between; margin-top: 75px; font-size: 10px; letter-spacing: 1.7px; color: #d8e7fa; }
-footer { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 30px; min-height: 185px; padding: 35px 6%; background: #f8fafc; color: #123d72; }
-.label { font-size: 10px; letter-spacing: 1.8px; color: #507097; margin: 0 0 12px; }
 h2 { font-size: 27px; font-weight: 500; letter-spacing: -.8px; margin: 0; }
-footer > p { font-size: 14px; line-height: 1.8; color: #5d718a; }
-.arrow { font-size: 40px; }
-@media (min-width: 1500px) { main { min-height: 73vh; } .court { height: 110vh; } }
 @media (max-width: 700px) {
   header { padding: 25px 7%; }
   .brand { font-size: 20px; }
-  main { padding: 65px 7% 25px; min-height: 620px; }
+  main { padding: 20px 7% 40px; }
   h1 { font-size: clamp(43px, 10vw, 68px); letter-spacing: -2.8px; }
-  .eyebrow { font-size: 9px; letter-spacing: 1.5px; }
-  .intro { max-width: 320px; font-size: 15px; }
   .court { right: -75%; width: 120%; opacity: .45; }
-  .caption { margin-top: 85px; font-size: 8px; letter-spacing: 1px; }
-  footer { padding: 30px 7%; flex-wrap: wrap; gap: 12px; }
-  footer > p { margin: 8px 0; }
-  .arrow { display: none; }
 }
 .account-nav { display: flex; gap: 24px; flex-shrink: 0; font-size: 14px; }
 .account-nav a { padding: 12px 16px; border: 1px solid #ffffff80; border-radius: 4px; }
@@ -61,43 +47,36 @@ footer > p { font-size: 14px; line-height: 1.8; color: #5d718a; }
 .logout-button { padding: 12px 16px; border: 1px solid #ffffff80; border-radius: 4px; background: transparent; color: white; font: inherit; cursor: pointer; }
 .logout-button:hover { background: #ffffff20; }
 button:disabled { opacity: .6; cursor: wait; }
-.club-dashboard { position: relative; display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100svh; background: #fff; color: #123d72; border-bottom: 1px solid #dce5ef; }
+.club-dashboard { position: relative; display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 80svh; background: #fff; color: #123d72; border-bottom: 1px solid #dce5ef; }
 .club-sidebar { padding: 38px 24px 38px max(24px, 3vw); background: #f0f5fb; border-right: 1px solid #dce5ef; }
-.club-sidebar nav { display: grid; gap: 10px; margin-top: 28px; }
+.club-sidebar nav { display: grid; gap: 10px; }
 .club-sidebar button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-radius: 5px; background: transparent; color: #526d8c; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .club-sidebar button:hover { background: #e1eaf6; }
 .club-sidebar button[aria-pressed='true'] { background: #125abb; color: white; }
 .club-sidebar button:focus-visible { outline: 3px solid #125abb; outline-offset: 3px; }
 .club-content { padding: 40px clamp(24px, 4vw, 64px); min-width: 0; }
 .club-content h2 { font-size: 32px; }
-.club-description { font-size: 14px; color: #5d718a; line-height: 1.7; margin: 14px 0 28px; }
 .standings-scroll { overflow-x: auto; }
 .standings { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
 .standings th { padding: 14px 16px; background: #f0f5fb; font-size: 12px; font-weight: 600; }
 .standings td { padding: 32px 16px; color: #5d718a; border-bottom: 1px solid #e3ebf4; line-height: 1.7; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-@media (max-width: 700px) { .club-dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .club-sidebar { padding: 24px 7%; border-right: 0; border-bottom: 1px solid #dce5ef; } .club-sidebar nav { display: flex; flex-wrap: wrap; margin-top: 16px; } .club-content { padding: 30px 7%; } }
-.schedule-pickers { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px; }
-.schedule-pickers .sport-picker { margin-bottom: 0; }
-.court-schedule-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.court-schedule-slots li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; font-size: 14px; }
-.schedule-queue-button:disabled { padding: 5px 9px; border: 1px solid #b8cce2; border-radius: 4px; background: #e7f2ff; color: #123d72; font: inherit; opacity: 1; cursor: default; }
+@media (max-width: 700px) { .club-dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .club-sidebar { padding: 24px 7%; border-right: 0; border-bottom: 1px solid #dce5ef; } .club-sidebar nav { display: flex; flex-wrap: wrap; } .club-content { padding: 30px 7%; } }
 
 .club-overview { margin-top: 24px; }
 .sport-picker { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-weight: 600; }
 .sport-picker select { min-width: 145px; padding: 8px 12px; border: 1px solid #b8cce2; border-radius: 4px; background: white; color: #123d72; font: inherit; }
-.overview-courts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.overview-courts { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 12px; }
 .overview-court-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 8px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
 .overview-court-visual { padding: 10px; border-radius: 4px; background: #125abb; color: white; }
 .overview-court-visual h3 { margin: 0 0 8px; font-size: 13px; }
-.overview-court-drawing { position: relative; width: 100%; max-width: 180px; aspect-ratio: 0.55; margin: 0 auto; border: 1px solid #fff; }
+.overview-court-drawing { position: relative; width: 100%; max-width: 90px; aspect-ratio: 0.55; margin: 0 auto; border: 1px solid #fff; }
 .overview-court-singles { position: absolute; inset: 0 12.5%; border-inline: 1px solid #fff; }
 .overview-court-service { position: absolute; inset: 23% 12.5%; border-block: 1px solid #fff; }
 .overview-court-service::after { content: ''; position: absolute; left: 50%; height: 100%; border-left: 1px solid #fff; }
 .overview-court-net { position: absolute; top: 50%; left: -4%; width: 108%; border-top: 2px solid white; }
 .overview-court-doubles-service { display: none; }
 
-/* Pickleball: 20 × 44 ft, with a 7 ft non-volley zone on either side of the net. */
 .overview-courts[data-sport='Pickleball'] {
   --service-line-offset: 34.09%;
 }
@@ -137,7 +116,6 @@ button:disabled { opacity: .6; cursor: wait; }
   transform: translateX(-50%);
 }
 
-/* Badminton: 6.10 × 13.40 m, with singles sidelines and doubles long service lines. */
 .overview-courts[data-sport='Badminton'] {
   --service-line-offset: 35.22%;
 }
@@ -170,7 +148,6 @@ button:disabled { opacity: .6; cursor: wait; }
   top: 100%;
 }
 
-/* The pseudo-elements extend from each service line to its baseline. */
 .overview-courts[data-sport='Badminton'] .overview-court-service::before,
 .overview-courts[data-sport='Badminton'] .overview-court-service::after { height: 119.19%; }
 
@@ -178,6 +155,72 @@ button:disabled { opacity: .6; cursor: wait; }
 .overview-court-status dt { font-weight: 600; }
 .overview-court-status dd { margin: 0; border: 1px solid #b8cce2; border-radius: 4px; background: white; overflow-wrap: anywhere; }
 .overview-court-status dd { min-height: 28px; padding: 4px; }
-@media (max-width: 1100px) { .overview-courts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .overview-courts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .overview-courts { grid-template-columns: 1fr; } }
+
+.notice { padding: 10px 14px; border-radius: 4px; background: #fff4d6; color: #6b4b00; font-size: 14px; }
+.club-content h3 { margin: 28px 0 12px; font-size: 18px; }
+.court-status { display: grid; gap: 6px; padding: 4px; font-size: 12px; }
+.small-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.small-button { padding: 5px 9px; border: 1px solid #b8cce2; border-radius: 4px; background: #e7f2ff; color: #123d72; font: inherit; font-size: 13px; cursor: pointer; }
+.small-button:hover { background: #d3e6ff; }
+.small-form { display: grid; gap: 6px; }
+.small-form select { width: 100%; }
+.manager-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 20px 0; padding: 14px; border: 1px dashed #b8cce2; border-radius: 6px; font-size: 14px; }
+.manager-form input, .manager-form select, .small-form select { padding: 6px 8px; border: 1px solid #b8cce2; border-radius: 4px; background: white; color: #123d72; font: inherit; font-size: 13px; }
+.standings td { padding: 14px 16px; }
+.standings tr.me td { background: #eef6e0; font-weight: 600; }
+.session-day h3 { color: #507097; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+.session-card { margin-bottom: 12px; padding: 14px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; font-size: 14px; }
+.session-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.session-head span { display: block; margin-top: 4px; color: #5d718a; }
+.badge { padding: 3px 8px; border-radius: 10px; background: #e3ebf4; font-size: 12px; }
+.badge.live { background: #dcf99a; color: #2f4a00; }
+.link { text-decoration: underline; }
+.profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0; }
+.profile-stats div { padding: 14px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
+.profile-stats dt { font-size: 12px; color: #5d718a; }
+.profile-stats dd { margin: 6px 0 0; font-size: 20px; font-weight: 600; }
+.elo-graph { width: 100%; max-width: 600px; height: 160px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
+
+.account-menu { position: relative; }
+.account-button { padding: 12px 16px; border: 1px solid #ffffff80; border-radius: 4px; background: transparent; color: white; font: inherit; cursor: pointer; }
+.account-button:hover { background: #ffffff20; }
+.dropdown { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 160px; padding: 6px; border-radius: 6px; background: white; box-shadow: 0 8px 24px #092e7240; }
+.dropdown button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 4px; background: none; color: #123d72; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.dropdown button:hover { background: #e7f2ff; }
+
+.muted { color: #6b7f96; }
+.clickable { cursor: pointer; }
+.clickable:hover td { background: #f0f5fb; }
+.stack-form { display: grid; gap: 12px; max-width: 360px; }
+.stack-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.stack-form input { padding: 8px 10px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; color: #123d72; }
+.stack-form button { justify-self: start; }
+
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.week-day { display: grid; align-content: start; gap: 6px; min-height: 80px; padding: 10px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; font-size: 12px; }
+.week-day.today { border-color: #125abb; background: #e7f2ff; }
+@media (max-width: 900px) { .week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.queue-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; }
+.queue-table th { padding: 6px 8px; text-align: left; background: #eef3f9; font-weight: 600; }
+.queue-table td { padding: 6px 8px; border-bottom: 1px solid #e3ebf4; }
+.queue-table select { padding: 3px 6px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; }
+.session-courts { display: grid; gap: 8px; margin-top: 12px; }
+.session-court { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #dce5ef; border-radius: 6px; background: white; font-size: 13px; }
+.session-court select { padding: 4px 6px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; font-size: 13px; }
+
+.search-box { min-width: 240px; padding: 8px 12px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; color: #123d72; }
+.sort-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.cell-input { width: 100%; min-width: 120px; padding: 5px 8px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; color: #123d72; }
+.cell-input.short { min-width: 70px; width: 80px; }
+.row-actions { white-space: nowrap; }
+.row-actions .small-button { margin-right: 4px; }
+.small-button.danger { border-color: #e2b8b8; background: #ffecec; color: #8a1f1f; }
+.small-button.danger:hover { background: #ffd9d9; }
+.clickable:focus-visible { outline: 2px solid #125abb; outline-offset: -2px; }
+.heading-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.heading-row a { font-size: 14px; text-decoration: underline; }
+.elo-chart { display: grid; grid-template-columns: auto minmax(0, 600px); gap: 6px 8px; align-items: center; font-size: 12px; color: #5d718a; }
+.elo-y { writing-mode: vertical-rl; transform: rotate(180deg); }
+.elo-x { grid-column: 2; text-align: center; }

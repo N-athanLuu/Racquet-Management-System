@@ -1,3 +1,4 @@
+# Sign up, log in, log out, access checks (table: players)
 import secrets
 import time
 from collections import defaultdict
@@ -18,18 +19,21 @@ DUMMY_HASH = generate_password_hash(secrets.token_hex(16))
 failed_logins = defaultdict(list)
 
 
+# 5 wrong passwords from one IP = wait 15 minutes
 def too_many_failures(ip):
     cutoff = time.monotonic() - LOGIN_WINDOW_SECONDS
     failed_logins[ip] = [t for t in failed_logins[ip] if t > cutoff]
     return len(failed_logins[ip]) >= MAX_FAILED_LOGINS
 
 
+# SELECT: is this player a manager
 def is_manager(conn, student_id):
     return conn.execute(
         'SELECT 1 FROM players WHERE student_id = %s AND is_manager', (student_id,)
     ).fetchone() is not None
 
 
+# put above a route: must be logged in
 def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
@@ -39,6 +43,7 @@ def login_required(view):
     return wrapper
 
 
+# put above a route: must be a manager
 def manager_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
@@ -52,6 +57,7 @@ def manager_required(view):
     return wrapper
 
 
+# block changes sent from other websites
 @bp.before_app_request
 def check_origin():
     if request.path.startswith('/api/') and request.method in ('POST', 'PATCH'):
@@ -62,6 +68,7 @@ def check_origin():
             return jsonify(error='JSON is required.'), 415
 
 
+# SELECT: who is logged in
 @bp.get('/session')
 @login_required
 def current_session():
@@ -76,6 +83,7 @@ def current_session():
     return jsonify(user=player)
 
 
+# INSERT: new player, password stored as a hash
 @bp.post('/signup')
 def signup():
     data = json_body()
@@ -105,6 +113,7 @@ def signup():
     return jsonify(message='Account created. Please log in.'), 201
 
 
+# SELECT: find the player, check the password
 @bp.post('/login')
 def login():
     ip = request.remote_addr or 'unknown'
@@ -129,6 +138,7 @@ def login():
     return jsonify(user=player)
 
 
+# clear the login cookie
 @bp.post('/logout')
 def logout():
     session.clear()
