@@ -107,6 +107,7 @@ INSERT INTO courts (court_name, sport) VALUES
 
 -- ----- schedule: the weekly hours, 0 = sunday, ..., 6 = saturday
 -- tennis is not in the SRAC, so it can overlap the gym sports
+-- pickleball open rec: same times as tennis open play, in the Basketball Section
 INSERT INTO schedule (sport, weekday, label, location, start_time, end_time) VALUES
     ('Badminton', 0, 'Open Rec', 'SRAC MAC Gym', '10:00', '16:00'),
     ('Tennis', 0, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
@@ -122,4 +123,10 @@ INSERT INTO schedule (sport, weekday, label, location, start_time, end_time) VAL
     ('Tennis', 4, 'Club Sports', 'Tennis courts (not in the SRAC)', '18:00', '20:00'),
     ('Tennis', 5, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
     ('Tennis', 6, 'Open Play', 'Tennis courts (not in the SRAC)', '11:00', '16:00'),
-    ('Badminton', 6, 'Open Rec', 'SRAC MAC Gym', '14:15', '20:00');
+    ('Badminton', 6, 'Open Rec', 'SRAC MAC Gym', '14:15', '20:00'),
+    ('Pickleball', 0, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 0, 'Open Rec', 'Basketball Section', '17:00', '19:00'),
+    ('Pickleball', 1, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 3, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 5, 'Open Rec', 'Basketball Section', '11:00', '16:00'),
+    ('Pickleball', 6, 'Open Rec', 'Basketball Section', '11:00', '16:00');

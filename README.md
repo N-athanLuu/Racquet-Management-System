@@ -21,7 +21,7 @@ src/
   auth.py                sign up, log in, access checks
   create_manager.py      command-line script to create a manager
   api/                   one file per area, each with its SQL:
-                         profiles, sessions, queues, matches, courts, schedule, leaderboard
+                         profiles, sessions, queues, matches, courts, schedule, leaderboard, visuals
   templates/index.html   the page
   static/                JavaScript and CSS
 compose.yaml             the three containers: database, web app, tunnel
@@ -54,7 +54,7 @@ Program is containerized, so you would only need docker to install!!!!
 | File | What it does |
 |---|---|
 | `db/create_schema.sql` | Creates the 7 tables, their keys and constraints, the indexes, and the `leaderboard` view. Also inserts the starting data: the 15 courts and the weekly schedule. |
-| `db/initialize_data.sql` | Loads 15 or more rows into every table: the 15 courts and 15 schedule rows (skipped if `create_schema.sql` already added them), and demo data: 20 players, 77 sessions, 176 matches, 704 elo history rows and 15 queue entries. After both scripts, every table has at least 15 rows and no NULL values. |
+| `db/initialize_data.sql` | Loads 15 or more rows into every table: the 15 courts and 21 schedule rows (these replace the same rows from `create_schema.sql`), and demo data: 20 players, 77 sessions, 176 matches, 704 elo history rows and 15 queue entries. After both scripts, every table has at least 15 rows and no NULL values. |
 
 Docker initializes everything from the compose file, so you'd have to run it yourself (cmds below)
 
@@ -108,11 +108,12 @@ The SQL scripts only run when the database volume is empty. After changing them,
 | GET | `/api/session` | logged in |
 | GET | `/api/players` (`?search=` and `?sort=name, elo, class_year, total_games`) | anyone |
 | GET | `/api/players/<id>`, `/api/players/<id>/elo` | anyone |
+| GET | `/api/players/<id>/elo.png` (elo graph image, drawn with matplotlib) | anyone |
 | GET | `/api/players/me` | logged in |
 | PATCH | `/api/players/me/password` | logged in |
 | PATCH | `/api/players/<id>` (name, student ID, class year; elo for managers) | that player, or a manager |
 | DELETE | `/api/players/<id>` (blocked if the player has match history) | manager |
-| GET | `/api/leaderboard` | anyone |
+| GET | `/api/leaderboard` (`?search=` by name; `al` means contains, `al%` means starts with) | anyone |
 | GET | `/api/sessions`, `/api/sessions/<id>` | anyone |
 | POST, PATCH, DELETE | `/api/sessions`, `/api/sessions/<id>` | manager |
 | GET | `/api/sessions/<id>/queue` | anyone |

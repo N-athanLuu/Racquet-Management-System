@@ -1,5 +1,5 @@
 # Sessions: list, create, start, end, delete (tables: game_sessions, schedule, queue)
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from flask import Blueprint, jsonify, request
 
@@ -13,14 +13,25 @@ bp = Blueprint('sessions', __name__, url_prefix='/api/sessions')
 
 COLUMNS = 'session_id, title, sport, schedule_id, session_date, start_time, end_time, elo_bracket, is_active'
 
-CREATE_FROM_SCHEDULE = '''
-    INSERT INTO game_sessions (title, sport, schedule_id, session_date, start_time, end_time)
-    SELECT s.label, s.sport, s.schedule_id, day::date, s.start_time, s.end_time
-    FROM schedule s
-    JOIN generate_series(CURRENT_DATE, CURRENT_DATE + 6, INTERVAL '1 day') AS day
-      ON EXTRACT(DOW FROM day) = s.weekday
-    ON CONFLICT (schedule_id, session_date) DO NOTHING
-'''
+
+# INSERT: a session for every schedule slot in the next 7 days, if it is not there yet
+def create_from_schedule(conn):
+    today = conn.execute('SELECT CURRENT_DATE AS today').fetchone()['today']
+    slots = conn.execute('SELECT schedule_id, sport, weekday, label, start_time, end_time FROM schedule').fetchall()
+    rows = conn.execute(
+        'SELECT schedule_id, session_date FROM game_sessions WHERE session_date >= CURRENT_DATE'
+    ).fetchall()
+    existing = [(row['schedule_id'], row['session_date']) for row in rows]
+    for offset in range(7):
+        day = today + timedelta(days=offset)
+        weekday = (day.weekday() + 1) % 7
+        for slot in slots:
+            if slot['weekday'] == weekday and (slot['schedule_id'], day) not in existing:
+                conn.execute(
+                    'INSERT INTO game_sessions (title, sport, schedule_id, session_date, start_time, end_time) '
+                    'VALUES (%s, %s, %s, %s, %s, %s)',
+                    (slot['label'], slot['sport'], slot['schedule_id'], day, slot['start_time'], slot['end_time']),
+                )
 
 
 # check the session fields
@@ -82,7 +93,7 @@ def list_sessions():
             '(SELECT session_id FROM game_sessions WHERE is_active AND session_date < CURRENT_DATE)'
         )
         conn.execute('UPDATE game_sessions SET is_active = FALSE WHERE is_active AND session_date < CURRENT_DATE')
-        conn.execute(CREATE_FROM_SCHEDULE)
+        create_from_schedule(conn)
         rows = conn.execute(
             f'SELECT {COLUMNS} FROM game_sessions{where} ORDER BY session_date, start_time LIMIT 100',
             params,
@@ -109,17 +120,17 @@ def create_session():
         return jsonify(error=error), 400
     if fields['end_time'] <= fields['start_time']:
         return jsonify(error='End time must be after start time.'), 400
-    fields = {'session_date': None, 'elo_bracket': None, 'is_active': False, 'sport': 'Tennis', **fields}
+    fields = {'session_date': date.today(), 'elo_bracket': None, 'is_active': False, 'sport': 'Tennis', **fields}
     with get_conn() as conn:
-        row = conn.execute(
-            f'''
+        conn.execute(
+            '''
             INSERT INTO game_sessions (title, sport, session_date, start_time, end_time, elo_bracket, is_active)
-            VALUES (%(title)s, %(sport)s, COALESCE(%(session_date)s, CURRENT_DATE), %(start_time)s, %(end_time)s,
+            VALUES (%(title)s, %(sport)s, %(session_date)s, %(start_time)s, %(end_time)s,
                     %(elo_bracket)s, %(is_active)s)
-            RETURNING {COLUMNS}
             ''',
             fields,
-        ).fetchone()
+        )
+        row = conn.execute(f'SELECT {COLUMNS} FROM game_sessions ORDER BY session_id DESC LIMIT 1').fetchone()
     return jsonify(session=row), 201
 
 
@@ -142,10 +153,11 @@ def update_session(session_id):
         if times['end_time'] <= times['start_time']:
             return jsonify(error='End time must be after start time.'), 400
         assignments = ', '.join(f'{column} = %({column})s' for column in fields)
-        row = conn.execute(
-            f'UPDATE game_sessions SET {assignments} WHERE session_id = %(session_id)s RETURNING {COLUMNS}',
+        conn.execute(
+            f'UPDATE game_sessions SET {assignments} WHERE session_id = %(session_id)s',
             {**fields, 'session_id': session_id},
-        ).fetchone()
+        )
+        row = conn.execute(f'SELECT {COLUMNS} FROM game_sessions WHERE session_id = %s', (session_id,)).fetchone()
         if fields.get('is_active') is False:
             conn.execute('DELETE FROM queue WHERE session_id = %s', (session_id,))
     return jsonify(session=row)
@@ -156,9 +168,7 @@ def update_session(session_id):
 @manager_required
 def delete_session(session_id):
     with get_conn() as conn:
-        deleted = conn.execute(
-            'DELETE FROM game_sessions WHERE session_id = %s RETURNING session_id', (session_id,)
-        ).fetchone()
-    if not deleted:
+        deleted = conn.execute('DELETE FROM game_sessions WHERE session_id = %s', (session_id,)).rowcount
+    if deleted == 0:
         return jsonify(error='Session not found.'), 404
     return jsonify(message='Session deleted.')

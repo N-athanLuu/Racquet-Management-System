@@ -25,6 +25,8 @@ document.addEventListener('alpine:init', () => {
     courts: [],
     activeMatches: [],
     leaderboard: [],
+    leaderSearch: '',
+    leaderResults: [],
     sessions: [],
     queues: {},
     schedule: [],
@@ -46,7 +48,14 @@ document.addEventListener('alpine:init', () => {
       try {
         this.user = (await this.api('GET', '/api/session')).user
       } catch {}
-      this.openTab('overview')
+      let tab = localStorage.getItem('tab') || 'overview'
+      if (!this.user && ['profile', 'settings', 'players'].includes(tab)) tab = 'overview'
+      if (tab.startsWith('player:')) {
+        await this.openPlayer(tab.slice(7))
+        await this.refresh()
+      } else {
+        this.openTab(tab)
+      }
     },
 
     async api(method, url, body) {
@@ -77,6 +86,7 @@ document.addEventListener('alpine:init', () => {
     async openTab(tab) {
       if (tab !== this.clubTab) this.message = ''
       this.clubTab = tab
+      localStorage.setItem('tab', tab)
       this.menuOpen = false
       this.editing = null
       this.confirmDelete = null
@@ -101,6 +111,7 @@ document.addEventListener('alpine:init', () => {
         }
         this.activeMatches = (await this.api('GET', '/api/matches?active=true')).matches
         this.leaderboard = (await this.api('GET', '/api/leaderboard')).players
+        await this.searchLeaderboard()
         this.schedule = (await this.api('GET', '/api/schedule')).schedule
         this.courts = courts
         this.queues = queues
@@ -113,9 +124,19 @@ document.addEventListener('alpine:init', () => {
 
     async openPlayer(studentId, tab = 'player') {
       this.clubTab = tab
+      if (tab === 'player') localStorage.setItem('tab', 'player:' + studentId)
       try {
         this.viewed = (await this.api('GET', `/api/players/${studentId}`)).player
         this.eloHistory = (await this.api('GET', `/api/players/${studentId}/elo`)).elo_history
+      } catch (error) {
+        this.message = error.message
+      }
+    },
+
+    async searchLeaderboard() {
+      const query = new URLSearchParams({ search: this.leaderSearch })
+      try {
+        this.leaderResults = (await this.api('GET', '/api/leaderboard?' + query)).players
       } catch (error) {
         this.message = error.message
       }
@@ -156,6 +177,7 @@ document.addEventListener('alpine:init', () => {
     slotsOn(weekday, sport = null) { return this.schedule.filter((s) => s.weekday === weekday && (!sport || s.sport === sport)) },
     queueOf(sessionId) { return this.queues[sessionId] || [] },
     myEntry(sessionId) { return this.queueOf(sessionId).find((q) => q.student_id === this.user?.student_id) },
+    addedOn(weekday) { return this.sessions.filter((s) => s.schedule_id === null && new Date(s.session_date + 'T00:00').getDay() === weekday) },
     get top5() { return this.leaderboard.slice(0, 5) },
     get sessionDates() { return [...new Set(this.sessions.map((s) => s.session_date))] },
     sessionsOn(date) { return this.sessions.filter((s) => s.session_date === date) },
@@ -177,16 +199,6 @@ document.addEventListener('alpine:init', () => {
     sideNames(m, side) {
       return side === 1 ? [m.player1_name, m.player3_name].filter(Boolean).join(' & ')
                         : [m.player2_name, m.player4_name].filter(Boolean).join(' & ')
-    },
-
-    get eloPoints() {
-      const values = [200, ...this.eloHistory.slice().reverse().map((h) => h.new_elo)]
-      const max = Math.max(...values), min = Math.min(...values)
-      return values.map((elo, i) => {
-        const x = values.length === 1 ? 0 : (i / (values.length - 1)) * 300
-        const y = max === min ? 50 : 95 - ((elo - min) / (max - min)) * 90
-        return x + ',' + y
-      }).join(' ')
     },
 
     joinQueue(sessionId) { this.run(() => this.api('POST', `/api/sessions/${sessionId}/queue`, this.join[sessionId])) },

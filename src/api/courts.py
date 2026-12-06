@@ -52,10 +52,8 @@ def create_court():
         return jsonify(error=error), 400
     fields.setdefault('sport', 'Tennis')
     with get_conn() as conn:
-        row = conn.execute(
-            f'INSERT INTO courts (court_name, sport) VALUES (%(court_name)s, %(sport)s) RETURNING {COLUMNS}',
-            fields,
-        ).fetchone()
+        conn.execute('INSERT INTO courts (court_name, sport) VALUES (%(court_name)s, %(sport)s)', fields)
+        row = conn.execute(f'SELECT {COLUMNS} FROM courts WHERE court_name = %s', (fields['court_name'],)).fetchone()
     return jsonify(court=row), 201
 
 
@@ -70,10 +68,8 @@ def update_court(court_id):
         return jsonify(error='Nothing to change.'), 400
     assignments = ', '.join(f'{column} = %({column})s' for column in fields)
     with get_conn() as conn:
-        row = conn.execute(
-            f'UPDATE courts SET {assignments} WHERE court_id = %(court_id)s RETURNING {COLUMNS}',
-            {**fields, 'court_id': court_id},
-        ).fetchone()
+        conn.execute(f'UPDATE courts SET {assignments} WHERE court_id = %(court_id)s', {**fields, 'court_id': court_id})
+        row = conn.execute(f'SELECT {COLUMNS} FROM courts WHERE court_id = %s', (court_id,)).fetchone()
     if not row:
         return jsonify(error='Court not found.'), 404
     return jsonify(court=row)
@@ -84,9 +80,7 @@ def update_court(court_id):
 @manager_required
 def delete_court(court_id):
     with get_conn() as conn:
-        deleted = conn.execute(
-            'DELETE FROM courts WHERE court_id = %s RETURNING court_id', (court_id,)
-        ).fetchone()
-    if not deleted:
+        deleted = conn.execute('DELETE FROM courts WHERE court_id = %s', (court_id,)).rowcount
+    if deleted == 0:
         return jsonify(error='Court not found.'), 404
     return jsonify(message='Court deleted.')

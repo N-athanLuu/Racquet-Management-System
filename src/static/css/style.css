@@ -64,8 +64,6 @@ button:disabled { opacity: .6; cursor: wait; }
 @media (max-width: 700px) { .club-dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .club-sidebar { padding: 24px 7%; border-right: 0; border-bottom: 1px solid #dce5ef; } .club-sidebar nav { display: flex; flex-wrap: wrap; } .club-content { padding: 30px 7%; } }
 
 .club-overview { margin-top: 24px; }
-.sport-picker { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-weight: 600; }
-.sport-picker select { min-width: 145px; padding: 8px 12px; border: 1px solid #b8cce2; border-radius: 4px; background: white; color: #123d72; font: inherit; }
 .overview-courts { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 12px; }
 .overview-court-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 8px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
 .overview-court-visual { padding: 10px; border-radius: 4px; background: #125abb; color: white; }
@@ -180,7 +178,6 @@ button:disabled { opacity: .6; cursor: wait; }
 .profile-stats div { padding: 14px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
 .profile-stats dt { font-size: 12px; color: #5d718a; }
 .profile-stats dd { margin: 6px 0 0; font-size: 20px; font-weight: 600; }
-.elo-graph { width: 100%; max-width: 600px; height: 160px; border: 1px solid #dce5ef; border-radius: 6px; background: #f8fafc; }
 
 .account-menu { position: relative; }
 .account-button { padding: 12px 16px; border: 1px solid #ffffff80; border-radius: 4px; background: transparent; color: white; font: inherit; cursor: pointer; }
@@ -221,6 +218,8 @@ button:disabled { opacity: .6; cursor: wait; }
 .clickable:focus-visible { outline: 2px solid #125abb; outline-offset: -2px; }
 .heading-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-bottom: 20px; }
 .heading-row a { font-size: 14px; text-decoration: underline; }
-.elo-chart { display: grid; grid-template-columns: auto minmax(0, 600px); gap: 6px 8px; align-items: center; font-size: 12px; color: #5d718a; }
-.elo-y { writing-mode: vertical-rl; transform: rotate(180deg); }
-.elo-x { grid-column: 2; text-align: center; }
+.sport-picker { display: flex; gap: 8px; margin-bottom: 24px; }
+.sport-picker button { padding: 8px 16px; border: 1px solid #b8cce2; border-radius: 4px; background: white; color: #123d72; font: inherit; cursor: pointer; }
+.sport-picker button[aria-pressed="true"] { background: #125abb; border-color: #125abb; color: white; }
+.heading-row input { padding: 6px 10px; border: 1px solid #b8cce2; border-radius: 4px; font: inherit; font-size: 14px; }
+.elo-graph { display: block; width: 100%; max-width: 700px; }

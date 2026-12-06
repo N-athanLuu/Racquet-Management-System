@@ -96,11 +96,12 @@ def create_match():
         for student_id in players:
             if in_active_match(conn, student_id):
                 return jsonify(error='One of these players is already in a match.'), 409
-        match_id = conn.execute(
+        conn.execute(
             'INSERT INTO matches (session_id, court_id, player1_id, player2_id, player3_id, player4_id) '
-            'VALUES (%s, %s, %s, %s, %s, %s) RETURNING match_id',
+            'VALUES (%s, %s, %s, %s, %s, %s)',
             (session_id, court_id, player1_id, player2_id, player3_id, player4_id),
-        ).fetchone()['match_id']
+        )
+        match_id = conn.execute('SELECT MAX(match_id) AS match_id FROM matches').fetchone()['match_id']
         for student_id in players:
             conn.execute('DELETE FROM queue WHERE student_id = %s', (student_id,))
         match = fetch_match(conn, match_id)
@@ -117,7 +118,7 @@ def finish_match(match_id):
     with get_conn() as conn:
         match = conn.execute(
             'SELECT player1_id, player2_id, player3_id, player4_id, ended_at '
-            'FROM matches WHERE match_id = %s FOR UPDATE',
+            'FROM matches WHERE match_id = %s',
             (match_id,),
         ).fetchone()
         if not match:
@@ -159,9 +160,7 @@ def finish_match(match_id):
 @manager_required
 def delete_match(match_id):
     with get_conn() as conn:
-        deleted = conn.execute(
-            'DELETE FROM matches WHERE match_id = %s RETURNING match_id', (match_id,)
-        ).fetchone()
-    if not deleted:
+        deleted = conn.execute('DELETE FROM matches WHERE match_id = %s', (match_id,)).rowcount
+    if deleted == 0:
         return jsonify(error='Match not found.'), 404
     return jsonify(message='Match deleted.')

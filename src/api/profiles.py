@@ -27,7 +27,7 @@ def list_players():
     with get_conn() as conn:
         rows = conn.execute(
             'SELECT student_id, name, class_year, elo, total_games FROM players '
-            'WHERE name ILIKE %s OR student_id LIKE %s '
+            'WHERE name LIKE %s OR student_id LIKE %s '
             f'ORDER BY {SORT_COLUMNS[sort]}, name',
             (f'%{search}%', f'%{search}%'),
         ).fetchall()
@@ -140,10 +140,10 @@ def update_player(student_id):
         if not fields:
             return jsonify(error='Nothing to change.'), 400
         assignments = ', '.join(f'{column} = %({column})s' for column in fields)
+        conn.execute(f'UPDATE players SET {assignments} WHERE student_id = %(old_id)s', {**fields, 'old_id': student_id})
         updated = conn.execute(
-            f'UPDATE players SET {assignments} WHERE student_id = %(old_id)s '
-            'RETURNING student_id, name, class_year, elo, total_games',
-            {**fields, 'old_id': student_id},
+            'SELECT student_id, name, class_year, elo, total_games FROM players WHERE student_id = %s',
+            (fields.get('student_id', student_id),),
         ).fetchone()
     if not updated:
         return jsonify(error='Player not found.'), 404
@@ -163,9 +163,7 @@ def delete_player(student_id):
         ).fetchone()
         if played:
             return jsonify(error='This player has match history and cannot be deleted.'), 409
-        deleted = conn.execute(
-            'DELETE FROM players WHERE student_id = %s RETURNING student_id', (student_id,)
-        ).fetchone()
-    if not deleted:
+        deleted = conn.execute('DELETE FROM players WHERE student_id = %s', (student_id,)).rowcount
+    if deleted == 0:
         return jsonify(error='Player not found.'), 404
     return jsonify(message='Player deleted.')

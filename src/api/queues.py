@@ -96,11 +96,15 @@ def join_queue(session_id):
         if error:
             return jsonify(error=error), 400
         fields = {'format': 'singles', 'court_id': None, 'partner_id': None, **fields}
-        entry = conn.execute(
+        conn.execute(
             'INSERT INTO queue (session_id, student_id, format, court_id, partner_id) '
-            'VALUES (%(session_id)s, %(student_id)s, %(format)s, %(court_id)s, %(partner_id)s) '
-            'RETURNING queue_id, session_id, student_id, format, court_id, partner_id, joined_at',
+            'VALUES (%(session_id)s, %(student_id)s, %(format)s, %(court_id)s, %(partner_id)s)',
             {**fields, 'session_id': session_id, 'student_id': student_id},
+        )
+        entry = conn.execute(
+            'SELECT queue_id, session_id, student_id, format, court_id, partner_id, joined_at FROM queue '
+            'WHERE session_id = %s AND student_id = %s',
+            (session_id, student_id),
         ).fetchone()
     return jsonify(entry=entry), 201
 
@@ -125,10 +129,14 @@ def update_queue_entry(session_id, student_id):
         if not fields:
             return jsonify(error='Nothing to change.'), 400
         assignments = ', '.join(f'{column} = %({column})s' for column in fields)
-        entry = conn.execute(
-            f'UPDATE queue SET {assignments} WHERE session_id = %(session_id)s AND student_id = %(student_id)s '
-            'RETURNING queue_id, session_id, student_id, format, court_id, partner_id, joined_at',
+        conn.execute(
+            f'UPDATE queue SET {assignments} WHERE session_id = %(session_id)s AND student_id = %(student_id)s',
             {**fields, 'session_id': session_id, 'student_id': student_id},
+        )
+        entry = conn.execute(
+            'SELECT queue_id, session_id, student_id, format, court_id, partner_id, joined_at FROM queue '
+            'WHERE session_id = %s AND student_id = %s',
+            (session_id, student_id),
         ).fetchone()
     if not entry:
         return jsonify(error='That player is not in this queue.'), 404
@@ -146,9 +154,8 @@ def leave_queue(session_id, student_id):
         if student_id != me and not is_manager(conn, me):
             return jsonify(error='You can only remove yourself from a queue.'), 403
         deleted = conn.execute(
-            'DELETE FROM queue WHERE session_id = %s AND student_id = %s RETURNING queue_id',
-            (session_id, student_id),
-        ).fetchone()
-    if not deleted:
+            'DELETE FROM queue WHERE session_id = %s AND student_id = %s', (session_id, student_id)
+        ).rowcount
+    if deleted == 0:
         return jsonify(error='That player is not in this queue.'), 404
     return jsonify(message='Left the queue.')

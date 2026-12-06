@@ -103,13 +103,12 @@ def signup():
         if class_year is None:
             return jsonify(error='Class year must be a number.'), 400
     with get_conn() as conn:
-        created = conn.execute(
-            'INSERT INTO players (student_id, name, class_year, password) VALUES (%s, %s, %s, %s) '
-            'ON CONFLICT (student_id) DO NOTHING RETURNING student_id',
+        if conn.execute('SELECT 1 FROM players WHERE student_id = %s', (student_id,)).fetchone():
+            return jsonify(error='This student ID already has an account. Please log in.'), 409
+        conn.execute(
+            'INSERT INTO players (student_id, name, class_year, password) VALUES (%s, %s, %s, %s)',
             (student_id, name, class_year, generate_password_hash(password)),
-        ).fetchone()
-    if not created:
-        return jsonify(error='This student ID already has an account. Please log in.'), 409
+        )
     return jsonify(message='Account created. Please log in.'), 201
 
 

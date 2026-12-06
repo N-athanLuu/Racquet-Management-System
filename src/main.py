@@ -16,6 +16,7 @@ from api.profiles import bp as players_bp
 from api.queues import bp as queues_bp
 from api.schedule import bp as schedule_bp
 from api.sessions import bp as sessions_bp
+from api.visuals import bp as visuals_bp
 from auth import bp as auth_bp
 
 
@@ -40,7 +41,7 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 
-for blueprint in (auth_bp, players_bp, leaderboard_bp, sessions_bp, courts_bp, queues_bp, matches_bp, schedule_bp):
+for blueprint in (auth_bp, players_bp, leaderboard_bp, sessions_bp, courts_bp, queues_bp, matches_bp, schedule_bp, visuals_bp):
     app.register_blueprint(blueprint)
 
 

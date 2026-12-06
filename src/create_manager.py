@@ -21,14 +21,15 @@ if __name__ == '__main__':
 
     try:
         with psycopg.connect(DATABASE_URL) as conn:
-            conn.execute(
-                '''
-                INSERT INTO players (student_id, name, class_year, password, is_manager)
-                VALUES (%s, %s, %s, %s, TRUE)
-                ON CONFLICT (student_id) DO UPDATE SET is_manager = TRUE
-                ''',
-                (student_id, manager_name, class_year, generate_password_hash(password)),
-            )
+            exists = conn.execute('SELECT 1 FROM players WHERE student_id = %s', (student_id,)).fetchone()
+            if exists:
+                conn.execute('UPDATE players SET is_manager = TRUE WHERE student_id = %s', (student_id,))
+            else:
+                conn.execute(
+                    'INSERT INTO players (student_id, name, class_year, password, is_manager) '
+                    'VALUES (%s, %s, %s, %s, TRUE)',
+                    (student_id, manager_name, class_year, generate_password_hash(password)),
+                )
     except psycopg.OperationalError:
         sys.exit('Could not connect to the database. Is it running? Check DATABASE_URL.')
     except psycopg.Error as error:

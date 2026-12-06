@@ -10,11 +10,13 @@ DEFAULT_LIMIT = 50
 MAX_LIMIT = 100
 
 
-# SELECT: players in rank order, with wins and losses
+# SELECT: players in rank order, with wins and losses (?search= filters by name, % and _ work as in SQL LIKE)
 @bp.get('')
 def get_leaderboard():
     limit = request.args.get('limit', DEFAULT_LIMIT, type=int)
     limit = max(1, min(limit, MAX_LIMIT))
+    search = request.args.get('search', '').strip()
+    pattern = search if '%' in search or '_' in search else f'%{search}%'
     with get_conn() as conn:
         rows = conn.execute(
             '''
@@ -24,10 +26,11 @@ def get_leaderboard():
                     WHERE h.student_id = p.student_id AND h.elo_change > 0) AS wins
             FROM leaderboard l
             JOIN players p USING (student_id)
+            WHERE p.name LIKE %s
             ORDER BY l.rank, p.name
             LIMIT %s
             ''',
-            (limit,),
+            (pattern, limit),
         ).fetchall()
     return jsonify(players=[
         {**row, **rank_info(row['elo']), 'losses': row['total_games'] - row['wins']} for row in rows

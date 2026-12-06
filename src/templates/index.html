@@ -73,16 +73,16 @@
             <div class="heading-row">
               <h2 id="club-heading" x-text="clubTab === 'player' && viewed ? viewed.name : titles[clubTab]"></h2>
               <a x-show="clubTab === 'calendar'" href="https://fitness.sjsu.edu/Facility/GetSchedule?facilityId=18a7db7d-17c9-4cef-8838-13a3e2027ed9" target="_blank" rel="noopener">fitness.sjsu.edu schedule</a>
+              <input type="search" x-show="clubTab === 'leaderboard'" x-model="leaderSearch" @keydown.enter="searchLeaderboard()" aria-label="Search players" />
             </div>
             <p class="notice" role="status" x-show="message" x-text="message"></p>
 
             <div x-show="clubTab === 'overview'">
-              <label class="sport-picker">
-                Sport
-                <select x-model="sport">
-                  <template x-for="s in sports" :key="s"><option x-text="s"></option></template>
-                </select>
-              </label>
+              <div class="sport-picker">
+                <template x-for="s in sports" :key="s">
+                  <button type="button" :aria-pressed="String(sport === s)" @click="sport = s" x-text="s"></button>
+                </template>
+              </div>
 
               <h3>Courts</h3>
               <div class="overview-courts" :data-sport="sport">
@@ -144,7 +144,10 @@
                     <template x-for="slot in slotsOn(i)" :key="slot.schedule_id">
                       <span><b x-text="slot.sport"></b> · <span x-text="slot.label"></span><br /><span x-text="timeRange(slot)"></span><br /><span class="muted" x-text="slot.location"></span></span>
                     </template>
-                    <span class="muted" x-show="slotsOn(i).length === 0">Closed</span>
+                    <template x-for="s in addedOn(i)" :key="s.session_id">
+                      <span><b x-text="s.sport"></b> · <span x-text="s.title"></span><br /><span x-text="formatDate(s.session_date)"></span><br /><span x-text="timeRange(s)"></span></span>
+                    </template>
+                    <span class="muted" x-show="slotsOn(i).length + addedOn(i).length === 0">Closed</span>
                   </div>
                 </template>
               </div>
@@ -154,7 +157,7 @@
               <table class="standings">
                 <thead><tr><th>#</th><th>Player</th><th>Year</th><th>Rank</th><th>Elo</th><th>W / L</th></tr></thead>
                 <tbody>
-                  <template x-for="p in leaderboard" :key="p.student_id">
+                  <template x-for="p in leaderResults" :key="p.student_id">
                     <tr class="clickable" tabindex="0" :class="{ me: p.student_id === user?.student_id }" @click="openPlayer(p.student_id)" @keydown.enter="openPlayer(p.student_id)">
                       <td x-text="p.leaderboard_position"></td>
                       <td x-text="p.name"></td>
@@ -183,13 +186,7 @@
 
                   <h3>Elo</h3>
                   <p class="muted" x-show="eloHistory.length === 0">No matches yet.</p>
-                  <div class="elo-chart" x-show="eloHistory.length > 0">
-                    <span class="elo-y">Elo</span>
-                    <svg class="elo-graph" viewBox="-5 0 310 100" preserveAspectRatio="none" role="img" aria-label="Elo after each match">
-                      <polyline :points="eloPoints" fill="none" stroke="#125abb" stroke-width="2" vector-effect="non-scaling-stroke" />
-                    </svg>
-                    <span class="elo-x">Matches played</span>
-                  </div>
+                  <img class="elo-graph" x-show="eloHistory.length > 0" :src="'/api/players/' + viewed.student_id + '/elo.png?matches=' + eloHistory.length" alt="Elo after each match" />
                 </div>
               </template>
             </div>
