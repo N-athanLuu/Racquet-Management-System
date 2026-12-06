@@ -14,6 +14,12 @@ It has three parts: a Python (Flask) server, a PostgreSQL database, and a browse
 Program is containerized, so you would only need docker to install!!!!  
 With Docker there is nothing to configure, the compose file does everything
 
+Only dependences are:
+flask
+psycopg[binary]
+matplotlib
+
+We also used DBeaver for DB visualizations
 ### Running the app
 
 Run every command from the project folder
