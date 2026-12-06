@@ -4,6 +4,7 @@ document.addEventListener('alpine:init', () => {
     message: '',
     user: null,
     busy: false,
+    polling: false,
     menuOpen: false,
     clubTab: 'overview',
     titles: {
@@ -47,6 +48,12 @@ document.addEventListener('alpine:init', () => {
     settings: { name: '', student_id: '', class_year: '' },
 
     async init() {
+      setInterval(async () => {
+        if (this.busy || this.editing || this.polling || document.hidden) return
+        this.polling = true
+        await this.poll()
+        this.polling = false
+      }, 1000)
       try {
         this.user = (await this.api('GET', '/api/session')).user
       } catch {}
@@ -97,6 +104,27 @@ document.addEventListener('alpine:init', () => {
       }
       if (tab === 'profile' && this.user) await this.openPlayer(this.user.student_id, 'profile')
       await this.refresh()
+    },
+
+    async poll() {
+      try {
+        const [sessions, matches, leaderboard] = await Promise.all([
+          this.api('GET', '/api/sessions'),
+          this.api('GET', '/api/matches?active=true'),
+          this.api('GET', '/api/leaderboard'),
+        ])
+        const active = sessions.sessions.filter((s) => s.is_active)
+        const lists = await Promise.all(active.map((s) => this.api('GET', `/api/sessions/${s.session_id}/queue`)))
+        const queues = {}
+        active.forEach((s, i) => { queues[s.session_id] = lists[i].queue })
+        for (const s of sessions.sessions) {
+          if (!this.join[s.session_id]) this.join[s.session_id] = { format: 'singles', court_id: '', partner_id: '' }
+        }
+        this.activeMatches = matches.matches
+        this.leaderboard = leaderboard.players
+        this.queues = queues
+        this.sessions = sessions.sessions
+      } catch {}
     },
 
     async refresh() {

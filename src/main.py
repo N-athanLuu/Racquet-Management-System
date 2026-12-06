@@ -68,6 +68,9 @@ def database_error(error):
     return jsonify(error='The database is unavailable. Please try again later.'), 503
 
 
+VERSION = secrets.token_hex(4)
+
+
 @app.get('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', version=VERSION)
