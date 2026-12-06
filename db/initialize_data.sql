@@ -1,5 +1,5 @@
 -- Courts, weekly schedule, and demo players with sessions, matches, elo history and a queue.
--- rule: +20 elo for a win, -20 for a loss, never below 200
+-- rule: +20 elo for a win, -20 for a loss
 -- demo players have the same password: racquet123
 
 -- ----- courts: 5 each sport (so 15 total). replaces the same rows from create_schema.sql
