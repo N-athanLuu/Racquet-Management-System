@@ -28,11 +28,11 @@ Run every command from the project folder
 
    ```
    SECRET_KEY={you can put any password here}
-   COOKIE_SECURE=0
+   COOKIE_SECURE=1
    TUNNEL_TOKEN={cloudflare tunnel token}
    ```
 
-   if deploying locally, no need to put anything for tunnel token
+   if deploying locally for testing/etc, put any secret key, cookie secure=0, and leave tunnel token empty
 
 2. Start it and create a manager account:
 
