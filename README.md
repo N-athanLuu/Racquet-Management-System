@@ -43,3 +43,10 @@ Run every command from the project folder
 
 3. Open @ `racquet.byn8.app` (localhost:5000)
 
+### Testing and validation
+
+Run our test cases while the app is running:
+
+```
+docker compose exec -w /app/src web python -m tests.test_app
+```
